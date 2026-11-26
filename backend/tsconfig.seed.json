@@ -8,6 +8,6 @@
     "outDir": "dist-seed",
     "sourceMap": false
   },
-  "include": ["prisma/seed.ts", "src/**/*.ts"],
+  "include": ["prisma/seed.ts", "seed/**/*.ts", "src/**/*.ts"],
   "exclude": ["node_modules", "dist", "dist-seed", "tests"]
 }
