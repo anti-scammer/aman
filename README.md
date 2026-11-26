@@ -103,7 +103,9 @@ cd ../web && npm install && npm run dev             # :5173, proxies /api to :87
 cd ../mobile && flutter pub get && flutter run
 ```
 
-**Deploy** (needs `wrangler login`):
+**Deploy.** Every push to `main` deploys through `.github/workflows/deploy.yml`
+once the repository has a `CLOUDFLARE_API_TOKEN` secret; the workflow lists the
+permissions the token needs. By hand (needs `wrangler login`):
 
 ```bash
 cd backend
