@@ -167,15 +167,6 @@ Errors: `{ "error": { "code": "VALIDATION_ERROR", "message": "..." } }` with pro
 - **QuizQuestion**: id, questionAr/En, optionsJson, correctOptionId, explanationAr/En.
 - **CheckLog** (analytics + flagged-links feed): id, kind (`URL|MESSAGE`), normalizedValue (the checked URL, for frequency counting), verdict, score, createdAt.
 
-Two schema files exist because Prisma does not allow the datasource `provider` to come from an environment variable:
-
-| File | Provider | Used by |
-|---|---|---|
-| `backend/prisma/schema.prisma` | SQLite | development, tests (`prisma/dev.db`) |
-| `backend/prisma/postgres/schema.prisma` | PostgreSQL | Docker / production |
-
-The models must be kept in sync; the SQLite file is the source of truth. The Postgres migration in `prisma/postgres/migrations/0_init/` was generated with `prisma migrate diff` and is applied by the container on start.
-
 ## 6. Scam Categories (shared enum)
 
 `PRIZE_SCAM`, `DELIVERY_SCAM`, `JOB_SCAM`, `BANK_PHISHING`, `OTP_THEFT`, `FAKE_SHOP`, `CHARITY_SCAM`, `CRYPTO_SCAM`, `OTHER`
@@ -240,14 +231,3 @@ cd mobile  && flutter test # 14 tests — screens, models, protection tab (incl.
 
 151 tests across the three tiers.
 
-### Production (Docker + PostgreSQL)
-
-```bash
-cp .env.docker.example .env     # set POSTGRES_PASSWORD and ADMIN_TOKEN
-docker compose up --build
-```
-
-- Web: `http://localhost:8080` · API: `http://localhost:8080/api/health` · Moderation: `http://localhost:8080/admin`
-- nginx serves the SPA and proxies `/api` to the backend, so the browser makes no cross-origin request and the app is not tied to a hostname.
-- The backend applies migrations before accepting traffic, and seeds when `SEED_ON_START=true`. Turn seeding off once the database holds real data — it is not idempotent for reports.
-- Leaving `ADMIN_TOKEN` unset boots a stack where community reports can never be approved; the entrypoint warns about this on start.

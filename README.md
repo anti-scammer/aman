@@ -91,13 +91,6 @@ cd ../web && npm install && npm run dev             # :5173
 cd ../mobile && flutter pub get && flutter run
 ```
 
-**Production-shaped stack** (Docker + PostgreSQL + nginx):
-
-```bash
-cp .env.docker.example .env     # set POSTGRES_PASSWORD and ADMIN_TOKEN
-docker compose up --build       # web on :8080, moderation at /admin
-```
-
 ## Tests
 
 ```bash
@@ -112,8 +105,7 @@ Community reports are submitted as `PENDING`; only `APPROVED` ones become
 public or reach the mobile blocklist. Approving happens in the console at
 `/admin`, which is not linked from the site navigation and is guarded by the
 backend's `ADMIN_TOKEN`. **Without that token set, the moderation API stays
-disabled and no report can ever be published** — the Docker entrypoint warns
-about this on start.
+disabled and no report can ever be published**.
 
 ## A note on the results
 

@@ -24,7 +24,6 @@ Other scripts:
 | `npm start`     | Run the compiled server               |
 | `npm run seed`  | (Re)seed the database (idempotent)    |
 | `npm test`      | Vitest unit tests                     |
-| `npm run build:seed` | Compile the seed for the Docker image (`dist-seed/`) |
 
 Set `PORT` to override the default `3000`.
 
@@ -171,7 +170,6 @@ mobile app syncs for offline call and SMS screening.
 
 ```
 prisma/schema.prisma        # Report, Article, QuizQuestion, CheckLog (SQLite, dev)
-prisma/postgres/            # production schema + migrations (see below)
 prisma/seed.ts              # bilingual seed content
 src/index.ts                # entry point
 src/app.ts                  # express app wiring (CORS, /api router)
@@ -187,32 +185,6 @@ src/middleware/errorHandler.ts   # { error: { code, message } }
 src/middleware/adminAuth.ts      # x-admin-token guard (fails closed)
 tests/                      # vitest unit tests
 ```
-
-## Databases: SQLite in dev, PostgreSQL in production
-
-Prisma will not take the datasource `provider` from an environment variable,
-so there are two schema files:
-
-| File | Provider | Used by |
-|---|---|---|
-| `prisma/schema.prisma` | SQLite | development and tests (`prisma/dev.db`) |
-| `prisma/postgres/schema.prisma` | PostgreSQL | the Docker image |
-
-**Keep the models in sync** — `prisma/schema.prisma` is the source of truth.
-After changing a model, regenerate the production migration:
-
-```bash
-npx prisma migrate diff --from-empty \
-  --to-schema-datamodel prisma/postgres/schema.prisma --script \
-  > prisma/postgres/migrations/0_init/migration.sql
-```
-
-## Docker
-
-Built from this directory; see `../docker-compose.yml` for the full stack.
-The image compiles the seed to `dist-seed/` so the runtime needs no `tsx`, and
-`docker-entrypoint.sh` applies migrations before the server accepts traffic
-(then seeds when `SEED_ON_START=true`).
 
 ## Scam categories
 

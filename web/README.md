@@ -82,13 +82,6 @@ Covers the API client (error mapping, paging, admin headers), i18n key parity
 between Arabic and English, verdict rendering, the URL-checker flow, and the
 moderation console.
 
-## Docker
-
-`Dockerfile` builds the app and serves it with nginx, which also proxies
-`/api` to the backend — so the image ships with a relative API base and is not
-tied to a hostname. `nginx.conf` falls back to `index.html` so reloading a
-route like `/admin` works. See `../docker-compose.yml`.
-
 ## Project Structure
 
 ```
