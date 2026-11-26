@@ -1,6 +1,7 @@
-import cors from 'cors';
-import express from 'express';
-import { errorHandler, notFoundHandler } from './middleware/errorHandler';
+import { Hono } from 'hono';
+import { bodyLimit } from 'hono/body-limit';
+import { cors } from 'hono/cors';
+import { ApiError, errorHandler, notFoundHandler } from './middleware/errorHandler';
 import adminRouter from './routes/admin';
 import blocklistRouter from './routes/blocklist';
 import checkRouter from './routes/check';
@@ -9,26 +10,30 @@ import flaggedUrlsRouter from './routes/flaggedUrls';
 import reportsRouter from './routes/reports';
 
 export function createApp() {
-  const app = express();
+  const api = new Hono().basePath('/api');
 
-  app.use(cors());
-  app.use(express.json({ limit: '256kb' }));
+  // The web app is same-origin; this is for the Flutter web build and other
+  // clients on another origin.
+  api.use(cors());
+  api.use(
+    bodyLimit({
+      maxSize: 256 * 1024,
+      onError: () => {
+        throw new ApiError(413, 'PAYLOAD_TOO_LARGE', 'Request body is too large');
+      },
+    })
+  );
 
-  const api = express.Router();
-  api.get('/health', (_req, res) => {
-    res.json({ status: 'ok', uptime: process.uptime(), timestamp: new Date().toISOString() });
-  });
-  api.use(checkRouter); // POST /check-url, POST /analyze-message, POST /check-social, GET /check-sender
-  api.use('/reports', reportsRouter);
-  api.use('/flagged-urls', flaggedUrlsRouter);
-  api.use('/blocklist', blocklistRouter);
-  api.use('/articles', articlesRouter);
-  api.use('/quiz', quizRouter);
-  api.use('/admin', adminRouter); // token-guarded moderation (§4.5)
+  api.get('/health', (c) => c.json({ status: 'ok', timestamp: new Date().toISOString() }));
+  api.route('/', checkRouter); // POST /check-url, POST /analyze-message, POST /check-social, GET /check-sender
+  api.route('/reports', reportsRouter);
+  api.route('/flagged-urls', flaggedUrlsRouter);
+  api.route('/blocklist', blocklistRouter);
+  api.route('/articles', articlesRouter);
+  api.route('/quiz', quizRouter);
+  api.route('/admin', adminRouter); // token-guarded moderation (§4.5)
 
-  app.use('/api', api);
-
-  app.use(notFoundHandler);
-  app.use(errorHandler);
-  return app;
+  api.notFound(notFoundHandler);
+  api.onError(errorHandler);
+  return api;
 }

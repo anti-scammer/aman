@@ -3,80 +3,81 @@
 Backend API for the **Palestinian User Protection Platform from Digital Fraud**
 (منصة حماية المستخدم الفلسطيني من الاحتيال الرقمي).
 
-Node.js + Express + TypeScript, Prisma ORM on SQLite (dev). See
-[`../PROJECT_PLAN.md`](../PROJECT_PLAN.md) for the full spec.
+A Cloudflare Worker written in TypeScript with [Hono](https://hono.dev), on a
+D1 (SQLite) database, with Workers AI for the optional LLM second opinion.
+The same Worker serves the web app from `../web/dist` as static assets, so the
+site and the API share one origin. See [`../PROJECT_PLAN.md`](../PROJECT_PLAN.md)
+for the full spec.
 
 ## Setup
 
 ```bash
 npm install
-npx prisma migrate dev   # creates prisma/dev.db and generates the client
-npm run seed             # articles, quiz questions, sample reports
-npm run dev              # http://localhost:3000/api (tsx watch)
+cp .dev.vars.example .dev.vars   # then set ADMIN_TOKEN (openssl rand -hex 24)
+npm run db:migrate:local         # creates the local D1 database
+npm run db:seed:local            # articles, quiz questions, sample reports
+npm run dev                      # http://localhost:8787/api
 ```
 
-Other scripts:
+`npm run dev` serves whatever is in `../web/dist`. For work on the web app,
+run Vite in `../web` instead; it proxies `/api` to this server.
 
-| Script          | What it does                          |
-|-----------------|---------------------------------------|
-| `npm run dev`   | Dev server with reload (tsx watch)    |
-| `npm run build` | Compile TypeScript to `dist/`         |
-| `npm start`     | Run the compiled server               |
-| `npm run seed`  | (Re)seed the database (idempotent)    |
-| `npm test`      | Vitest unit tests                     |
+| Script | What it does |
+|---|---|
+| `npm run dev` | `wrangler dev`, with a local D1 and the real Workers AI |
+| `npm test` | Vitest inside workerd, against a migrated and seeded local D1 |
+| `npm run typecheck` | Checks the generated binding types are current, then `tsc` |
+| `npm run types` | Regenerates `worker-configuration.d.ts` after a config change |
+| `npm run deploy` | Builds the web app and deploys the Worker |
+| `npm run db:migrate:local` / `:remote` | Applies `migrations/` to D1 |
+| `npm run db:seed:local` / `:remote` | Replaces all data with the seed in `seed/data.ts` |
 
-Set `PORT` to override the default `3000`.
+`db:seed:remote` empties every table before inserting, so run it once on a
+fresh production database and never after real reports arrive.
 
-To use the moderation API and the web console, start the server with a token:
+Under `wrangler dev`, the AI binding calls the real Workers AI and counts
+against the account's usage. Set `LLM_ENABLED` to `"false"` in
+`wrangler.jsonc` to work without it.
 
-```bash
-ADMIN_TOKEN=$(openssl rand -hex 24) npm run dev
-```
+## Configuration
 
-## Environment variables
+Bindings and variables live in [`wrangler.jsonc`](./wrangler.jsonc). The one
+secret is set with `wrangler secret put ADMIN_TOKEN` in production and in
+`.dev.vars` locally.
 
-All optional — see [`.env.example`](./.env.example). Note the app reads them
-from the process environment (there is no dotenv loader), e.g.
-`OLLAMA_MODEL=qwen2.5:3b npm run dev`.
+| Name | Kind | Meaning |
+|---|---|---|
+| `DB` | D1 binding | The `aman` database |
+| `AI` | Workers AI binding | Runs the LLM second opinion |
+| `ASSETS` | Static assets | The built web app |
+| `ADMIN_TOKEN` | Secret | Shared secret for `/api/admin/*`. Unset or under 16 characters, moderation answers 503 |
+| `LLM_ENABLED` | Variable | `"true"` or `"false"` |
+| `LLM_MODEL` | Variable | Workers AI model id, `@cf/google/gemma-4-26b-a4b-it` by default |
 
-| Variable       | Default                  | Meaning                                   |
-|----------------|--------------------------|-------------------------------------------|
-| `PORT`         | `3000`                   | HTTP port                                 |
-| `ADMIN_TOKEN`  | _(unset)_                | Shared secret for `/api/admin/*`. Unset or under 16 chars ⇒ moderation disabled (503) |
-| `OLLAMA_URL`   | `http://localhost:11434` | Ollama base URL for the LLM layer         |
-| `OLLAMA_MODEL` | `llama3.2`               | Model for the LLM second opinion          |
-| `LLM_ENABLED`  | `auto`                   | `auto` \| `true` \| `false` (see below)   |
-
-### Optional local-LLM analysis layer
+### LLM second opinion
 
 `POST /analyze-message` is rules-first: the weighted pattern engine always
-produces the base score. When a local [Ollama](https://ollama.com) is
-available, the message is also sent to the LLM as a bounded **second
-opinion**: the score shifts by `round(±confidence × 25)` (never more), an
-`AI_ANALYSIS` reason (bilingual) is appended, the LLM's category is added if
-new, and the response gains `llm: { used, model, isScam, confidence }`. The
-LLM can never push a message the rules scored ≥60 below `suspicious` (the
-adjusted score is clamped to ≥35 in that case). If Ollama is unreachable,
-times out (12s) or returns garbage, the analysis silently falls back to
-rule-only and the `llm` key is omitted.
+produces the base score. When the LLM layer is on, the message also goes to
+the Workers AI model as a bounded **second opinion**: the score shifts by
+`round(±confidence × 25)` and never more, a bilingual `AI_ANALYSIS` reason is
+appended, the model's category is added if new, and the response gains
+`llm: { used, model, isScam, confidence }`. The LLM cannot push a message the
+rules scored 60 or more below `suspicious`: the adjusted score is clamped to
+at least 35 in that case. If the call fails, takes longer than 12 seconds or
+returns something unparseable, the analysis falls back to rules only and the
+`llm` key is left out.
 
-- `LLM_ENABLED=auto` (default) probes `{OLLAMA_URL}/api/tags` with a ~1s
-  timeout and caches the result for 60s; `true`/`false` force it.
-- Better Arabic: `llama3.2` works but `qwen2.5:3b` is noticeably stronger on
-  Arabic. Switch with:
+The model is asked for JSON matching a schema, with reasoning turned off.
+Gemma 4 reasons by default, and with reasoning on it spent its whole token
+budget thinking, returned no answer, and took 7 to 9 seconds. With reasoning
+off it answers in about 2 seconds.
 
-  ```bash
-  ollama pull qwen2.5:3b
-  OLLAMA_MODEL=qwen2.5:3b npm run dev
-  ```
-
-- `GET /api/llm-status` → `{ enabled, reachable, model }` for UI/debugging.
-- Tests never require a live Ollama (`LLM_ENABLED=false` in
-  `vitest.config.ts`; the LLM tests mock `fetch`).
+Tests never call Workers AI: `LLM_ENABLED` is `"false"` in `vitest.config.ts`,
+and the LLM tests replace `env.AI` with a stub.
 
 ## API Endpoints
 
-Base URL: `http://localhost:3000/api`. All errors return
+Base URL: `/api` on the Worker's origin (`http://localhost:8787/api` locally). All errors return
 `{ "error": { "code", "message" } }` with an appropriate HTTP status.
 
 ### Detection
@@ -94,7 +95,7 @@ Base URL: `http://localhost:3000/api`. All errors return
   checked too: `official` → −25 (`OFFICIAL_SENDER`) unless the message asks
   for OTP/credentials or carries a dangerous link (then `SPOOFING_WARNING`
   and no reduction); `reported` → +40 (`REPORTED_SENDER`). Score clamped
-  0–100. When the local LLM layer is available (see below) an `AI_ANALYSIS`
+  0–100. When the LLM layer is on (see above) an `AI_ANALYSIS`
   reason and an `llm` object are added. Returns
   `{ verdict, score, categories[], reasons[], extractedUrls[], sender?, llm? }`.
 - `POST /check-social` — body `{ "input": "facebook.com/jawwal.prizes2026" }`
@@ -162,20 +163,23 @@ mobile app syncs for offline call and SMS screening.
 
 ### Misc
 
-- `GET /health` — `{ status: "ok", uptime, timestamp }`.
-- `GET /llm-status` — `{ enabled, reachable, model }` for the optional
-  local-LLM layer.
+- `GET /health`: `{ status: "ok", timestamp }`.
+- `GET /llm-status`: `{ enabled, reachable, model }` for the LLM layer.
+  `reachable` means the AI binding is present.
 
 ## Project layout
 
 ```
-prisma/schema.prisma        # Report, Article, QuizQuestion, CheckLog (SQLite, dev)
-prisma/seed.ts              # bilingual seed content
-src/index.ts                # entry point
-src/app.ts                  # express app wiring (CORS, /api router)
+wrangler.jsonc              # Worker config: D1, Workers AI, static assets, vars
+migrations/                 # D1 schema: Report, Article, QuizQuestion, CheckLog
+seed/data.ts                # bilingual seed content
+seed/sql.ts                 # seed data as SQL, for wrangler and for the tests
+src/index.ts                # Worker entry point
+src/app.ts                  # Hono app wiring (CORS, body limit, /api routes)
+src/lib/db.ts               # D1 access helpers
 src/services/urlChecker.ts  # URL heuristic engine
 src/services/messageAnalyzer.ts  # message rule engine (sender-aware)
-src/services/llmAnalyzer.ts      # optional Ollama second-opinion layer
+src/services/llmAnalyzer.ts      # Workers AI second-opinion layer
 src/services/socialChecker.ts    # social-account impersonation checker
 src/services/senderChecker.ts    # sender/caller trust resolution
 src/routes/                 # check, reports, flagged-urls, articles, quiz, admin
@@ -183,7 +187,7 @@ src/lib/normalize.ts        # phone/URL/account normalization
 src/lib/brands.ts           # shared Palestinian brand list + impersonation match
 src/middleware/errorHandler.ts   # { error: { code, message } }
 src/middleware/adminAuth.ts      # x-admin-token guard (fails closed)
-tests/                      # vitest unit tests
+tests/                      # vitest, run inside workerd
 ```
 
 ## Scam categories

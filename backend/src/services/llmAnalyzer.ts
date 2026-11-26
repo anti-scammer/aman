@@ -1,23 +1,21 @@
 /**
- * Optional local-LLM analysis layer (Ollama).
+ * Optional LLM analysis layer (Workers AI).
  *
  * A bounded "second opinion" on top of the rule engine in
  * messageAnalyzer.ts — the rules always run first and the LLM can only
  * nudge the score by ±25 points (see foldLlmSignal in messageAnalyzer.ts).
  *
- * Config (env, all optional):
- *   OLLAMA_URL   — default http://localhost:11434
- *   OLLAMA_MODEL — default llama3.2
- *   LLM_ENABLED  — "true" | "false" | "auto" (default). "auto" probes
- *                  GET {OLLAMA_URL}/api/tags with a ~1s timeout and caches
- *                  the result for 60s.
+ * Config (wrangler.jsonc):
+ *   AI          — the Workers AI binding. Without it the layer is off.
+ *   LLM_MODEL   — Workers AI model id.
+ *   LLM_ENABLED — "true" | "false".
  *
- * `llmClassifyMessage` never throws: any failure (unreachable, HTTP error,
- * malformed JSON, timeout) returns null and the caller falls back to
- * rule-only analysis.
+ * `llmClassifyMessage` never throws: any failure (binding error, malformed
+ * JSON, timeout) returns null and the caller falls back to rule-only
+ * analysis.
  */
+import { env } from 'cloudflare:workers';
 import { z } from 'zod';
-import { claudeCliComplete, claudeCliModel, probeClaudeCli } from './claudeCli.js';
 
 export const LLM_CATEGORIES = [
   'PRIZE_SCAM',
@@ -43,88 +41,32 @@ export interface LlmVerdict {
   explanationAr: string;
 }
 
-const PROBE_TIMEOUT_MS = 1_000;
-const REQUEST_TIMEOUT_MS = 12_000;
-const PROBE_CACHE_TTL_MS = 60_000;
+/** The analyzer waits this long for the model before answering on rules alone. */
+export const REQUEST_TIMEOUT_MS = 12_000;
 
-/** Read config lazily so tests / runtime can change env vars. */
+/** Read per call so tests can change the bindings between cases. */
 function config() {
   return {
-    url: (process.env.OLLAMA_URL ?? 'http://localhost:11434').replace(/\/+$/, ''),
-    model: process.env.OLLAMA_MODEL ?? 'llama3.2',
-    enabled: (process.env.LLM_ENABLED ?? 'auto').trim().toLowerCase(),
-    // "ollama" (default) or "claude-cli". The CLI provider borrows the Claude
-    // Code sign-in on the machine, so it needs no API key but cannot run in
-    // the Docker image. See claudeCli.ts.
-    provider: (process.env.LLM_PROVIDER ?? 'ollama').trim().toLowerCase(),
+    model: env.LLM_MODEL,
+    enabled: (env.LLM_ENABLED ?? 'true').trim().toLowerCase() !== 'false',
+    hasBinding: Boolean(env.AI),
   };
 }
 
-function usingClaudeCli(): boolean {
-  return config().provider === 'claude-cli';
-}
-
 export function llmModel(): string {
-  return usingClaudeCli() ? claudeCliModel() : config().model;
-}
-
-// ---------------------------------------------------------------------------
-// Availability (probe + 60s cache)
-// ---------------------------------------------------------------------------
-
-let probeCache: { reachable: boolean; at: number } | null = null;
-
-/** Test hook: forget the cached probe result. */
-export function resetLlmProbeCache(): void {
-  probeCache = null;
-}
-
-async function probeOllama(): Promise<boolean> {
-  const now = Date.now();
-  if (probeCache && now - probeCache.at < PROBE_CACHE_TTL_MS) return probeCache.reachable;
-
-  // The CLI probe costs a real request, so the 60s cache above matters more
-  // here than it does for Ollama's free /api/tags.
-  if (usingClaudeCli()) {
-    const ok = await probeClaudeCli();
-    probeCache = { reachable: ok, at: now };
-    return ok;
-  }
-
-  let reachable = false;
-  try {
-    const res = await fetch(`${config().url}/api/tags`, {
-      signal: AbortSignal.timeout(PROBE_TIMEOUT_MS),
-    });
-    reachable = res.ok;
-  } catch {
-    reachable = false;
-  }
-  probeCache = { reachable, at: now };
-  return reachable;
+  return config().model;
 }
 
 /** Should the analyzer consult the LLM right now? */
 export async function isLlmAvailable(): Promise<boolean> {
-  const { enabled } = config();
-  if (enabled === 'false') return false;
-  if (enabled === 'true') return true;
-  return probeOllama(); // "auto"
+  const { enabled, hasBinding } = config();
+  return enabled && hasBinding;
 }
 
 /** GET /api/llm-status payload. */
-export async function getLlmStatus(): Promise<{
-  enabled: boolean;
-  reachable: boolean;
-  model: string;
-}> {
-  const { enabled, model } = config();
-  const reachable = await probeOllama(); // probe even when disabled (debugging aid)
-  return {
-    enabled: enabled === 'true' || (enabled !== 'false' && reachable),
-    reachable,
-    model,
-  };
+export function getLlmStatus(): { enabled: boolean; reachable: boolean; model: string } {
+  const { enabled, hasBinding, model } = config();
+  return { enabled: enabled && hasBinding, reachable: hasBinding, model };
 }
 
 // ---------------------------------------------------------------------------
@@ -199,42 +141,64 @@ export function parseLlmContent(content: string): LlmVerdict | null {
   };
 }
 
+/** JSON schema handed to the model, so it answers in the shape parseLlmContent reads. */
+const RESPONSE_SCHEMA = {
+  type: 'object',
+  properties: {
+    isScam: { type: 'boolean' },
+    confidence: { type: 'number' },
+    category: { type: 'string', enum: [...LLM_CATEGORIES] },
+    explanationEn: { type: 'string' },
+    explanationAr: { type: 'string' },
+  },
+  required: ['isScam', 'confidence', 'category', 'explanationEn', 'explanationAr'],
+};
+
 /**
- * Ask the local LLM for a second opinion on a message.
+ * Pull the model's text out of a Workers AI result. Models answer either in
+ * the classic `{ response }` shape, where `response` is already an object
+ * when JSON mode is on, or in the OpenAI-style `{ choices }` shape.
+ */
+function resultText(result: unknown): string | null {
+  const r = result as {
+    response?: unknown;
+    choices?: { message?: { content?: unknown } }[];
+  } | null;
+  const value = r?.response ?? r?.choices?.[0]?.message?.content;
+  if (typeof value === 'string') return value;
+  if (value && typeof value === 'object') return JSON.stringify(value);
+  return null;
+}
+
+/**
+ * Ask the LLM for a second opinion on a message.
  * Never throws — returns null on any failure or timeout (~12s).
  */
 export async function llmClassifyMessage(text: string): Promise<LlmVerdict | null> {
-  if (usingClaudeCli()) {
-    const content = await claudeCliComplete(SYSTEM_PROMPT, text);
-    // The CLI wraps its answer in a ```json fence despite being asked not to;
-    // parseLlmContent already strips fences, so nothing special is needed.
-    return content === null ? null : parseLlmContent(content);
-  }
-
-  const { url, model } = config();
+  const { model } = config();
+  let timer: ReturnType<typeof setTimeout> | undefined;
   try {
-    const res = await fetch(`${url}/api/chat`, {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: JSON.stringify({
-        model,
-        stream: false,
-        format: 'json',
-        options: { temperature: 0.1, num_predict: 220 },
-        messages: [
-          { role: 'system', content: SYSTEM_PROMPT },
-          { role: 'user', content: text },
-        ],
-      }),
-      signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    const timeout = new Promise<never>((_, reject) => {
+      timer = setTimeout(() => reject(new Error('LLM timeout')), REQUEST_TIMEOUT_MS);
     });
-    if (!res.ok) return null;
-
-    const data: unknown = await res.json();
-    const content = (data as { message?: { content?: unknown } })?.message?.content;
-    if (typeof content !== 'string') return null;
-    return parseLlmContent(content);
-  } catch {
-    return null; // unreachable, timeout, bad body — caller falls back to rules
+    const run = env.AI.run(model as keyof AiModels, {
+      messages: [
+        { role: 'system', content: SYSTEM_PROMPT },
+        { role: 'user', content: text },
+      ],
+      response_format: { type: 'json_schema', json_schema: RESPONSE_SCHEMA },
+      temperature: 0.1,
+      max_tokens: 400,
+      // Reasoning models spend the token budget thinking before they answer,
+      // and take several seconds doing it. A one-line verdict needs neither.
+      chat_template_kwargs: { enable_thinking: false },
+    } as never);
+    const content = resultText(await Promise.race([run, timeout]));
+    return content === null ? null : parseLlmContent(content);
+  } catch (err) {
+    console.warn('LLM second opinion failed; using rules only', err);
+    return null;
+  } finally {
+    if (timer !== undefined) clearTimeout(timer);
   }
 }

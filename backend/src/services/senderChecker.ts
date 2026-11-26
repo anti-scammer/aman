@@ -11,7 +11,7 @@
  * what the pure message analyzer uses. `checkSender` adds the DB lookup.
  */
 import { normalizePhone } from '../lib/normalize';
-import { prisma } from '../lib/prisma';
+import { count } from '../lib/db';
 import { Reason, Verdict } from './urlChecker';
 
 export type SenderType = 'PHONE' | 'SENDER_ID';
@@ -121,9 +121,10 @@ export async function checkSender(value: string): Promise<SenderResult> {
   if (base.trust === 'official') return base;
 
   // Community blocklist: matching APPROVED PHONE reports (normalized values)
-  const communityReports = await prisma.report.count({
-    where: { type: 'PHONE', status: 'APPROVED', normalizedValue: base.normalizedValue },
-  });
+  const communityReports = await count(
+    "SELECT COUNT(*) AS n FROM Report WHERE type = 'PHONE' AND status = 'APPROVED' AND normalizedValue = ?",
+    base.normalizedValue
+  );
 
   if (communityReports > 0) {
     return {

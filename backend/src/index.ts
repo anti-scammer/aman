@@ -1,7 +1,5 @@
 import { createApp } from './app';
 
-const PORT = Number(process.env.PORT) || 3000;
-
-createApp().listen(PORT, () => {
-  console.log(`Anti-scammer backend listening on http://localhost:${PORT}/api`);
-});
+// Only /api/* reaches this Worker (see run_worker_first in wrangler.jsonc).
+// Every other path is served from the web app's static assets.
+export default createApp() satisfies ExportedHandler<Env>;

@@ -1,7 +1,5 @@
-import type { Server } from 'node:http';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
-import { createApp } from '../src/app';
-import { prisma } from '../src/lib/prisma';
+import { api, deleteReportsFor, insertReport } from './helpers';
 
 // Test-only phone numbers (unlikely to collide with seed data).
 const PHONE_A = '+970590000001'; // 3 reports: 2x PRIZE_SCAM, 1x OTP_THEFT → PRIZE_SCAM
@@ -13,48 +11,33 @@ const now = Date.now();
 // PHONE_A's latest report is 1h old; PHONE_B's only report is 48h old.
 const SINCE_CUTOFF = new Date(now - 24 * HOUR).toISOString();
 
-let server: Server;
-let baseUrl: string;
-
 async function getBlocklist(query = ''): Promise<{ status: number; body: any }> {
-  const res = await fetch(`${baseUrl}/api/blocklist/phones${query}`);
+  const res = await api(`/blocklist/phones${query}`);
   return { status: res.status, body: await res.json() };
 }
 
 beforeAll(async () => {
-  await prisma.report.deleteMany({ where: { normalizedValue: { in: TEST_NUMBERS } } });
-  await prisma.report.createMany({
-    data: [
-      { type: 'PHONE', value: PHONE_A, normalizedValue: PHONE_A, scamCategory: 'PRIZE_SCAM',
-        description: 'test', status: 'APPROVED', createdAt: new Date(now - 30 * HOUR) },
-      { type: 'PHONE', value: PHONE_A, normalizedValue: PHONE_A, scamCategory: 'OTP_THEFT',
-        description: 'test', status: 'APPROVED', createdAt: new Date(now - 20 * HOUR) },
-      { type: 'PHONE', value: PHONE_A, normalizedValue: PHONE_A, scamCategory: 'PRIZE_SCAM',
-        description: 'test', status: 'APPROVED', createdAt: new Date(now - 1 * HOUR) },
-      { type: 'PHONE', value: PHONE_B, normalizedValue: PHONE_B, scamCategory: 'JOB_SCAM',
-        description: 'test', status: 'APPROVED', createdAt: new Date(now - 48 * HOUR) },
-      // Non-approved / non-phone rows that must NEVER appear in the blocklist:
-      { type: 'PHONE', value: PHONE_B, normalizedValue: PHONE_B, scamCategory: 'JOB_SCAM',
-        description: 'test-pending', status: 'PENDING', createdAt: new Date(now) },
-      { type: 'PHONE', value: PHONE_B, normalizedValue: PHONE_B, scamCategory: 'JOB_SCAM',
-        description: 'test-rejected', status: 'REJECTED', createdAt: new Date(now) },
-    ],
-  });
-
-  const app = createApp();
-  await new Promise<void>((resolve) => {
-    server = app.listen(0, resolve);
-  });
-  const address = server.address();
-  if (address === null || typeof address === 'string') throw new Error('no ephemeral port');
-  baseUrl = `http://127.0.0.1:${address.port}`;
+  await deleteReportsFor(TEST_NUMBERS);
+  const fixtures = [
+    { type: 'PHONE', value: PHONE_A, normalizedValue: PHONE_A, scamCategory: 'PRIZE_SCAM',
+      description: 'test', status: 'APPROVED', createdAt: new Date(now - 30 * HOUR) },
+    { type: 'PHONE', value: PHONE_A, normalizedValue: PHONE_A, scamCategory: 'OTP_THEFT',
+      description: 'test', status: 'APPROVED', createdAt: new Date(now - 20 * HOUR) },
+    { type: 'PHONE', value: PHONE_A, normalizedValue: PHONE_A, scamCategory: 'PRIZE_SCAM',
+      description: 'test', status: 'APPROVED', createdAt: new Date(now - 1 * HOUR) },
+    { type: 'PHONE', value: PHONE_B, normalizedValue: PHONE_B, scamCategory: 'JOB_SCAM',
+      description: 'test', status: 'APPROVED', createdAt: new Date(now - 48 * HOUR) },
+    // Non-approved / non-phone rows that must NEVER appear in the blocklist:
+    { type: 'PHONE', value: PHONE_B, normalizedValue: PHONE_B, scamCategory: 'JOB_SCAM',
+      description: 'test-pending', status: 'PENDING', createdAt: new Date(now) },
+    { type: 'PHONE', value: PHONE_B, normalizedValue: PHONE_B, scamCategory: 'JOB_SCAM',
+      description: 'test-rejected', status: 'REJECTED', createdAt: new Date(now) },
+  ];
+  for (const f of fixtures) await insertReport(f);
 });
 
 afterAll(async () => {
-  await prisma.report.deleteMany({ where: { normalizedValue: { in: TEST_NUMBERS } } });
-  await new Promise<void>((resolve, reject) =>
-    server.close((err) => (err ? reject(err) : resolve()))
-  );
+  await deleteReportsFor(TEST_NUMBERS);
 });
 
 describe('GET /api/blocklist/phones', () => {
@@ -81,7 +64,7 @@ describe('GET /api/blocklist/phones', () => {
     const counts = body.entries.map((e: any) => e.reports);
     expect(counts).toEqual([...counts].sort((a: number, b: number) => b - a));
 
-    // Seeded approved phone reports are present (see prisma/seed.ts)
+    // Seeded approved phone reports are present (see seed/data.ts)
     const numbers = body.entries.map((e: any) => e.number);
     expect(numbers).toContain('+970599123456');
     const seeded = body.entries.find((e: any) => e.number === '+970599123456');

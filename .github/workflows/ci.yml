@@ -31,24 +31,19 @@ jobs:
           cache: npm
           cache-dependency-path: backend/package-lock.json
       - run: npm ci
-      # The Prisma client is generated, not committed, and several suites
-      # import it. Without this the tests fail on a missing module rather
-      # than on anything real.
-      - name: Generate the Prisma client
-        run: npx prisma generate
-      # The SQLite file is gitignored, so a fresh checkout has no database at
-      # all and every DB-backed test errors on connect. Four tests go further
-      # and assert against specific seeded reports, so the seed has to run too.
-      # Locally these pass without either step only because a dev database is
-      # already sitting there from development.
-      - name: Create and seed the test database
-        run: |
-          npx prisma migrate deploy
-          npm run seed
+      # Runs inside workerd with a local D1 that the setup file migrates and
+      # seeds, so no database or Cloudflare account is needed here.
       - name: Test
         run: npm test
-      - name: Type check and build
-        run: npm run build
+      - name: Type check
+        run: npm run typecheck
+      # Bundles the Worker without uploading it, which catches imports that
+      # only resolve under Node. The web build is its own job, so an empty
+      # assets directory stands in for it here.
+      - name: Build the Worker
+        run: |
+          mkdir -p ../web/dist
+          npx wrangler deploy --dry-run --outdir dist
 
   web:
     name: Web

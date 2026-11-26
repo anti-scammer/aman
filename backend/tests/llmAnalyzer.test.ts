@@ -1,17 +1,13 @@
 /**
  * LLM analysis layer (src/services/llmAnalyzer.ts) + its integration into
- * analyzeMessage. Global fetch is mocked — no live Ollama needed.
+ * analyzeMessage. env.AI is replaced with a stub — no real Workers AI call.
  *
- * LLM_ENABLED is "false" globally (vitest.config.ts); tests that exercise
- * the layer force it to "true" (which skips the availability probe, so the
- * only fetch calls are the mocked /api/chat ones).
+ * LLM_ENABLED is "false" for every test (vitest.config.ts); tests that
+ * exercise the layer turn it on here.
  */
+import { env } from 'cloudflare:workers';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
-import {
-  isLlmAvailable,
-  llmClassifyMessage,
-  resetLlmProbeCache,
-} from '../src/services/llmAnalyzer';
+import { getLlmStatus, isLlmAvailable, llmClassifyMessage } from '../src/services/llmAnalyzer';
 import { analyzeMessage } from '../src/services/messageAnalyzer';
 
 /** "مبروك! ربحت جائزة" → PRIZE_CONGRATS (30) + PRIZE_CLAIM (30) = rule score 60. */
@@ -19,36 +15,36 @@ const SCAM_TEXT = 'مبروك! ربحت جائزة';
 /** "عاجل: منشوفك بكرا" → URGENCY (15) only = rule score 15. */
 const MILD_TEXT = 'عاجل: منشوفك بكرا';
 
-function ollamaChatResponse(content: string): Response {
-  return {
-    ok: true,
-    json: async () => ({ message: { role: 'assistant', content } }),
-  } as unknown as Response;
+const realAi = env.AI;
+const MODEL = env.LLM_MODEL;
+
+/** Replace env.AI with a stub whose run() is `impl`. */
+function stubAi(impl: (...args: unknown[]) => Promise<unknown>) {
+  const run = vi.fn(impl);
+  (env as { AI: unknown }).AI = { run };
+  return run;
 }
 
-function mockChat(content: string) {
-  const fn = vi.fn(async () => ollamaChatResponse(content));
-  vi.stubGlobal('fetch', fn);
-  return fn;
+/** A model that answers with `content` in Workers AI's classic shape. */
+function mockChat(content: unknown) {
+  return stubAi(async () => ({ response: content }));
 }
 
 const validScamJson = (extra = '') =>
   `{"isScam": true, "confidence": 0.9, "category": "PRIZE_SCAM", "explanationEn": "Classic prize scam.", "explanationAr": "احتيال جوائز نموذجي"${extra}}`;
 
 beforeEach(() => {
-  process.env.LLM_ENABLED = 'true';
-  resetLlmProbeCache();
+  env.LLM_ENABLED = 'true';
 });
 
 afterEach(() => {
-  process.env.LLM_ENABLED = 'false';
-  resetLlmProbeCache();
-  vi.unstubAllGlobals();
+  env.LLM_ENABLED = 'false';
+  (env as { AI: unknown }).AI = realAi;
 });
 
 describe('llmClassifyMessage parsing', () => {
   it('parses a valid strict-JSON response', async () => {
-    const fetchMock = mockChat(validScamJson());
+    const run = mockChat(validScamJson());
     const v = await llmClassifyMessage(SCAM_TEXT);
     expect(v).toEqual({
       isScam: true,
@@ -57,15 +53,25 @@ describe('llmClassifyMessage parsing', () => {
       explanationEn: 'Classic prize scam.',
       explanationAr: 'احتيال جوائز نموذجي',
     });
-    // called Ollama's chat endpoint with the right shape
-    const [url, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit];
-    expect(url).toBe('http://localhost:11434/api/chat');
-    const body = JSON.parse(String(init.body));
-    expect(body.model).toBe('llama3.2');
-    expect(body.stream).toBe(false);
-    expect(body.format).toBe('json');
-    expect(body.options).toEqual({ temperature: 0.1, num_predict: 220 });
-    expect(init.signal).toBeInstanceOf(AbortSignal);
+    // called the configured model with the system prompt and JSON mode
+    const [model, input] = run.mock.calls[0] as [string, any];
+    expect(model).toBe(MODEL);
+    expect(input.messages[0].role).toBe('system');
+    expect(input.messages[1]).toEqual({ role: 'user', content: SCAM_TEXT });
+    expect(input.response_format.type).toBe('json_schema');
+    expect(input.temperature).toBe(0.1);
+    // reasoning off: it used up the token budget before any answer
+    expect(input.chat_template_kwargs).toEqual({ enable_thinking: false });
+  });
+
+  it('accepts JSON mode answers that arrive already parsed', async () => {
+    mockChat({ isScam: true, confidence: 0.7, category: 'OTP_THEFT', explanationEn: 'e', explanationAr: 'ش' });
+    expect((await llmClassifyMessage(SCAM_TEXT))?.category).toBe('OTP_THEFT');
+  });
+
+  it('accepts the OpenAI-style choices shape', async () => {
+    stubAi(async () => ({ choices: [{ message: { content: validScamJson() } }] }));
+    expect((await llmClassifyMessage(SCAM_TEXT))?.isScam).toBe(true);
   });
 
   it('strips code fences, normalizes category case and clamps confidence', async () => {
@@ -89,51 +95,40 @@ describe('llmClassifyMessage parsing', () => {
     expect(await llmClassifyMessage(SCAM_TEXT)).toBeNull();
     mockChat('{"isScam": "yes", "confidence": "high"}'); // wrong types
     expect(await llmClassifyMessage(SCAM_TEXT)).toBeNull();
-  });
-
-  it('returns null on HTTP errors and network failures (never throws)', async () => {
-    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 500 }) as Response));
-    expect(await llmClassifyMessage(SCAM_TEXT)).toBeNull();
-    vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('fetch failed'))));
+    stubAi(async () => ({})); // no answer at all
     expect(await llmClassifyMessage(SCAM_TEXT)).toBeNull();
   });
 
-  it('returns null on timeout (aborted request)', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => {
-        throw new DOMException('The operation was aborted due to timeout', 'TimeoutError');
-      })
-    );
+  it('returns null when the binding fails (never throws)', async () => {
+    stubAi(async () => Promise.reject(new Error('3040: Capacity temporarily exceeded')));
     expect(await llmClassifyMessage(SCAM_TEXT)).toBeNull();
+  });
+
+  it('returns null when the model does not answer in time', async () => {
+    vi.useFakeTimers();
+    try {
+      stubAi(() => new Promise(() => {})); // never settles
+      const pending = llmClassifyMessage(SCAM_TEXT);
+      await vi.advanceTimersByTimeAsync(12_000);
+      expect(await pending).toBeNull();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 
-describe('availability (LLM_ENABLED / probe)', () => {
-  it('is off when LLM_ENABLED=false and on when =true (no probe either way)', async () => {
-    const fetchMock = vi.fn();
-    vi.stubGlobal('fetch', fetchMock);
-    process.env.LLM_ENABLED = 'false';
+describe('availability (LLM_ENABLED / binding)', () => {
+  it('is off when LLM_ENABLED=false and on when =true', async () => {
+    env.LLM_ENABLED = 'false';
     expect(await isLlmAvailable()).toBe(false);
-    process.env.LLM_ENABLED = 'true';
+    env.LLM_ENABLED = 'true';
     expect(await isLlmAvailable()).toBe(true);
-    expect(fetchMock).not.toHaveBeenCalled();
   });
 
-  it('auto mode probes /api/tags and caches the result', async () => {
-    process.env.LLM_ENABLED = 'auto';
-    const fetchMock = vi.fn(async () => ({ ok: true }) as Response);
-    vi.stubGlobal('fetch', fetchMock);
-    expect(await isLlmAvailable()).toBe(true);
-    expect(await isLlmAvailable()).toBe(true); // cached — no second probe
-    expect(fetchMock).toHaveBeenCalledTimes(1);
-    expect(fetchMock.mock.calls[0][0]).toBe('http://localhost:11434/api/tags');
-  });
-
-  it('auto mode with unreachable Ollama disables the layer', async () => {
-    process.env.LLM_ENABLED = 'auto';
-    vi.stubGlobal('fetch', vi.fn(async () => Promise.reject(new TypeError('ECONNREFUSED'))));
+  it('is off without an AI binding, whatever LLM_ENABLED says', async () => {
+    (env as { AI: unknown }).AI = undefined;
     expect(await isLlmAvailable()).toBe(false);
+    expect(getLlmStatus()).toEqual({ enabled: false, reachable: false, model: MODEL });
   });
 });
 
@@ -149,7 +144,7 @@ describe('analyzeMessage integration (rules-first hybrid)', () => {
     const ai = r.reasons.find((x) => x.code === 'AI_ANALYSIS');
     expect(ai?.message).toBe('تحليل الذكاء الاصطناعي: تصيد');
     expect(ai?.messageEn).toBe('AI analysis: Phishing.');
-    expect(r.llm).toEqual({ used: true, model: 'llama3.2', isScam: true, confidence: 0.9 });
+    expect(r.llm).toEqual({ used: true, model: MODEL, isScam: true, confidence: 0.9 });
   });
 
   it('does not duplicate a category the rules already found', async () => {
@@ -166,7 +161,7 @@ describe('analyzeMessage integration (rules-first hybrid)', () => {
     expect(r.score).toBe(0); // 15 - 20, clamped at 0
     expect(r.verdict).toBe('safe');
     expect(r.categories).toEqual([]); // NONE is never appended
-    expect(r.llm).toEqual({ used: true, model: 'llama3.2', isScam: false, confidence: 0.8 });
+    expect(r.llm).toEqual({ used: true, model: MODEL, isScam: false, confidence: 0.8 });
   });
 
   it('guard: the LLM cannot push a rule score >= 60 below suspicious', async () => {
@@ -187,25 +182,19 @@ describe('analyzeMessage integration (rules-first hybrid)', () => {
     expect(r.reasons.map((x) => x.code)).not.toContain('AI_ANALYSIS');
   });
 
-  it('timeout falls back to rule-only analysis (no llm key)', async () => {
-    vi.stubGlobal(
-      'fetch',
-      vi.fn(async () => {
-        throw new DOMException('The operation was aborted due to timeout', 'TimeoutError');
-      })
-    );
+  it('a failed LLM call falls back to rule-only analysis (no llm key)', async () => {
+    stubAi(async () => Promise.reject(new Error('LLM timeout')));
     const r = await analyzeMessage(SCAM_TEXT);
     expect(r.score).toBe(60);
     expect(r.llm).toBeUndefined();
   });
 
-  it('LLM disabled: no fetch at all, rule-only result', async () => {
-    process.env.LLM_ENABLED = 'false';
-    const fetchMock = vi.fn();
-    vi.stubGlobal('fetch', fetchMock);
+  it('LLM disabled: no model call at all, rule-only result', async () => {
+    env.LLM_ENABLED = 'false';
+    const run = mockChat(validScamJson());
     const r = await analyzeMessage(SCAM_TEXT);
     expect(r.score).toBe(60);
     expect(r.llm).toBeUndefined();
-    expect(fetchMock).not.toHaveBeenCalled();
+    expect(run).not.toHaveBeenCalled();
   });
 });

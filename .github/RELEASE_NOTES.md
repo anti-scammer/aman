@@ -25,7 +25,6 @@ quiz, and on-device call and SMS screening on Android with a warning overlay.
 |---|---|
 | `aman-<tag>.apk` | Android app |
 | `aman-web-<tag>.zip` | Built web app, static files to serve behind any web server |
-| `aman-backend-<tag>.zip` | Compiled API and seed script, needs Node 22 and `npm ci --omit=dev` |
 
 The APK is signed with debug keys, which is the Flutter default and is
 untouched here. It installs and runs, but it is not suitable for the Play
@@ -33,7 +32,7 @@ Store without a real signing key.
 
 ## Verified
 
-151 tests pass on this commit: 85 for the API and its detection engines, 52 for
+152 tests pass on this commit: 86 for the API and its detection engines, 52 for
 the web app, and 14 for the mobile app.
 
 ## A note on the results

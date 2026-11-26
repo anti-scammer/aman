@@ -1,4 +1,9 @@
--- CreateTable
+-- Initial schema, carried over from the Prisma SQLite schema.
+--
+-- Timestamps are ISO-8601 UTC strings with milliseconds, the same shape
+-- JavaScript's Date.prototype.toISOString() produces. That keeps the API's
+-- JSON unchanged and lets plain string comparison order them.
+
 CREATE TABLE "Report" (
     "id" TEXT NOT NULL PRIMARY KEY,
     "type" TEXT NOT NULL,
@@ -8,10 +13,9 @@ CREATE TABLE "Report" (
     "scamCategory" TEXT NOT NULL,
     "reporterName" TEXT,
     "status" TEXT NOT NULL DEFAULT 'PENDING',
-    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+    "createdAt" TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 
--- CreateTable
 CREATE TABLE "Article" (
     "id" TEXT NOT NULL PRIMARY KEY,
     "slug" TEXT NOT NULL,
@@ -22,10 +26,9 @@ CREATE TABLE "Article" (
     "bodyAr" TEXT NOT NULL,
     "bodyEn" TEXT NOT NULL,
     "category" TEXT NOT NULL,
-    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+    "createdAt" TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 
--- CreateTable
 CREATE TABLE "QuizQuestion" (
     "id" TEXT NOT NULL PRIMARY KEY,
     "questionAr" TEXT NOT NULL,
@@ -36,27 +39,17 @@ CREATE TABLE "QuizQuestion" (
     "explanationEn" TEXT NOT NULL
 );
 
--- CreateTable
 CREATE TABLE "CheckLog" (
     "id" TEXT NOT NULL PRIMARY KEY,
     "kind" TEXT NOT NULL,
     "normalizedValue" TEXT NOT NULL,
     "verdict" TEXT NOT NULL,
     "score" INTEGER NOT NULL,
-    "createdAt" DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP
+    "createdAt" TEXT NOT NULL DEFAULT (strftime('%Y-%m-%dT%H:%M:%fZ', 'now'))
 );
 
--- CreateIndex
 CREATE INDEX "Report_normalizedValue_idx" ON "Report"("normalizedValue");
-
--- CreateIndex
 CREATE INDEX "Report_status_type_idx" ON "Report"("status", "type");
-
--- CreateIndex
 CREATE UNIQUE INDEX "Article_slug_key" ON "Article"("slug");
-
--- CreateIndex
 CREATE INDEX "CheckLog_normalizedValue_idx" ON "CheckLog"("normalizedValue");
-
--- CreateIndex
 CREATE INDEX "CheckLog_kind_verdict_createdAt_idx" ON "CheckLog"("kind", "verdict", "createdAt");

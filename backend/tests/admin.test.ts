@@ -1,7 +1,6 @@
-import type { Server } from 'node:http';
-import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it } from 'vitest';
-import { createApp } from '../src/app';
-import { prisma } from '../src/lib/prisma';
+import { env } from 'cloudflare:workers';
+import { afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { api, deleteReportsFor, insertReport } from './helpers';
 
 // Test-only values, cleaned up around every case.
 const PHONE = '+970590000101';
@@ -9,13 +8,6 @@ const URL_VALUE = 'https://admin-test-example.invalid/claim';
 const TEST_VALUES = [PHONE, URL_VALUE];
 
 const TOKEN = 'test-admin-token-0123456789';
-
-let server: Server;
-let baseUrl: string;
-
-function api(path: string, init: RequestInit = {}) {
-  return fetch(`${baseUrl}/api${path}`, init);
-}
 
 function asAdmin(path: string, init: RequestInit = {}) {
   return api(path, {
@@ -26,43 +18,23 @@ function asAdmin(path: string, init: RequestInit = {}) {
 
 /** Seed one pending report and return its id. */
 async function seedPending(value = PHONE, type = 'PHONE') {
-  const report = await prisma.report.create({
-    data: {
-      type,
-      value,
-      normalizedValue: value,
-      description: 'moderation test fixture',
-      scamCategory: 'PRIZE_SCAM',
-      status: 'PENDING',
-    },
+  return insertReport({
+    type,
+    value,
+    normalizedValue: value,
+    description: 'moderation test fixture',
+    scamCategory: 'PRIZE_SCAM',
+    status: 'PENDING',
   });
-  return report.id;
 }
 
-beforeAll(async () => {
-  const app = createApp();
-  await new Promise<void>((resolve) => {
-    server = app.listen(0, resolve);
-  });
-  const address = server.address();
-  if (address === null || typeof address === 'string') throw new Error('no ephemeral port');
-  baseUrl = `http://127.0.0.1:${address.port}`;
-});
-
-afterAll(async () => {
-  await prisma.report.deleteMany({ where: { normalizedValue: { in: TEST_VALUES } } });
-  await new Promise<void>((resolve, reject) =>
-    server.close((err) => (err ? reject(err) : resolve()))
-  );
-});
-
 beforeEach(() => {
-  process.env.ADMIN_TOKEN = TOKEN;
+  env.ADMIN_TOKEN = TOKEN;
 });
 
 afterEach(async () => {
-  process.env.ADMIN_TOKEN = TOKEN;
-  await prisma.report.deleteMany({ where: { normalizedValue: { in: TEST_VALUES } } });
+  env.ADMIN_TOKEN = TOKEN;
+  await deleteReportsFor(TEST_VALUES);
 });
 
 describe('admin auth', () => {
@@ -86,14 +58,14 @@ describe('admin auth', () => {
   });
 
   it('fails closed with 503 when ADMIN_TOKEN is unset', async () => {
-    delete process.env.ADMIN_TOKEN;
+    delete env.ADMIN_TOKEN;
     const res = await api('/admin/reports', { headers: { 'x-admin-token': TOKEN } });
     expect(res.status).toBe(503);
     expect((await res.json()).error.code).toBe('ADMIN_DISABLED');
   });
 
   it('fails closed with 503 when ADMIN_TOKEN is too short to be a secret', async () => {
-    process.env.ADMIN_TOKEN = 'short';
+    env.ADMIN_TOKEN = 'short';
     const res = await api('/admin/reports', { headers: { 'x-admin-token': 'short' } });
     expect(res.status).toBe(503);
     expect((await res.json()).error.code).toBe('ADMIN_DISABLED');
@@ -218,7 +190,9 @@ describe('PATCH /api/admin/reports/:id', () => {
     });
     expect(res.status).toBe(401);
 
-    const still = await prisma.report.findUnique({ where: { id } });
+    const still = await env.DB.prepare('SELECT status FROM Report WHERE id = ?')
+      .bind(id)
+      .first<{ status: string }>();
     expect(still?.status).toBe('PENDING');
   });
 });

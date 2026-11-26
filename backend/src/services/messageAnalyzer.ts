@@ -9,7 +9,7 @@
  * `analyzeMessage` adds DB signals for extracted URLs and logs to CheckLog.
  */
 import { normalizeUrl } from '../lib/normalize';
-import { prisma } from '../lib/prisma';
+import { logCheck } from '../lib/db';
 import { isLlmAvailable, llmClassifyMessage, llmModel, LlmVerdict } from './llmAnalyzer';
 import { checkSender, heuristicCheckSender, SenderResult } from './senderChecker';
 import {
@@ -46,7 +46,7 @@ export interface AnalyzeResult {
   extractedUrls: string[];
   /** Present only when a `sender` was provided (§4.2c). */
   sender?: SenderResult;
-  /** Present only when the local LLM second opinion was consulted. */
+  /** Present only when the LLM second opinion was consulted. */
   llm?: LlmSignal;
 }
 
@@ -365,7 +365,7 @@ function foldLlmSignal(
   reasons.push({
     code: 'AI_ANALYSIS',
     message: `تحليل الذكاء الاصطناعي: ${llm.explanationAr || 'تم تحليل الرسالة بواسطة الذكاء الاصطناعي'}`,
-    messageEn: `AI analysis: ${llm.explanationEn || 'the message was analyzed by a local AI model'}`,
+    messageEn: `AI analysis: ${llm.explanationEn || 'the message was analyzed by an AI model'}`,
   });
 
   return score;
@@ -414,7 +414,7 @@ export async function analyzeMessage(text: string, senderValue?: string): Promis
 
   score = clampScore(score);
 
-  // Optional local-LLM second opinion (bounded ±25, rules-first)
+  // Optional LLM second opinion (bounded ±25, rules-first)
   let llm: LlmSignal | undefined;
   if (await isLlmAvailable()) {
     const opinion = await llmClassifyMessage(text);
@@ -431,15 +431,9 @@ export async function analyzeMessage(text: string, senderValue?: string): Promis
 
   const verdict = verdictForScore(score);
 
-  await prisma.checkLog.create({
-    data: {
-      kind: 'MESSAGE',
-      // fingerprint: first 120 chars, collapsed whitespace
-      normalizedValue: text.trim().replace(/\s+/g, ' ').slice(0, 120).toLowerCase(),
-      verdict,
-      score,
-    },
-  });
+  // fingerprint: first 120 chars, collapsed whitespace
+  const fingerprint = text.trim().replace(/\s+/g, ' ').slice(0, 120).toLowerCase();
+  await logCheck('MESSAGE', fingerprint, verdict, score);
 
   return { verdict, score, categories, reasons, extractedUrls, sender, llm };
 }

@@ -1,10 +1,10 @@
-import { Router } from 'express';
+import { Hono } from 'hono';
 import { z } from 'zod';
-import { asyncHandler } from '../lib/asyncHandler';
+import { count, db, newId, nowIso } from '../lib/db';
 import { normalizeReportValue, normalizePhone, normalizeUrl, normalizeSocialAccount } from '../lib/normalize';
-import { prisma } from '../lib/prisma';
+import { readJson } from '../middleware/errorHandler';
 
-const router = Router();
+const router = new Hono();
 
 const REPORT_TYPES = ['PHONE', 'URL', 'SOCIAL_ACCOUNT'] as const;
 const SCAM_CATEGORIES = [
@@ -21,66 +21,69 @@ const searchSchema = z.object({
 });
 
 // GET /api/reports — search; only APPROVED reports are public (§4.3)
-router.get(
-  '/',
-  asyncHandler(async (req, res) => {
-    const { query, type, page } = searchSchema.parse(req.query);
+router.get('/', async (c) => {
+  const { query, type, page } = searchSchema.parse(c.req.query());
 
-    const where: Record<string, unknown> = { status: 'APPROVED' };
-    if (type) where.type = type;
-    if (query) {
-      // Normalize the query in every possible shape so "0599 123 456"
-      // matches a report stored as "+970599123456", etc.
-      const candidates = new Set(
+  const clauses = ["status = 'APPROVED'"];
+  const params: unknown[] = [];
+  if (type) {
+    clauses.push('type = ?');
+    params.push(type);
+  }
+  if (query) {
+    // Normalize the query in every possible shape so "0599 123 456"
+    // matches a report stored as "+970599123456", etc. instr() is a plain
+    // substring test, so % and _ in the query are not wildcards.
+    const candidates = [
+      ...new Set(
         [query, normalizePhone(query), normalizeUrl(query), normalizeSocialAccount(query)]
           .map((s) => s.toLowerCase())
           .filter(Boolean)
-      );
-      where.OR = [...candidates].flatMap((c) => [
-        { normalizedValue: { contains: c } },
-        { value: { contains: c } },
-      ]);
-    }
+      ),
+    ];
+    clauses.push(
+      `(${candidates
+        .map(() => 'instr(lower(normalizedValue), ?) > 0 OR instr(lower(value), ?) > 0')
+        .join(' OR ')})`
+    );
+    for (const cand of candidates) params.push(cand, cand);
+  }
+  const where = clauses.join(' AND ');
 
-    const [total, items] = await Promise.all([
-      prisma.report.count({ where }),
-      prisma.report.findMany({
-        where,
-        orderBy: { createdAt: 'desc' },
-        skip: (page - 1) * PAGE_SIZE,
-        take: PAGE_SIZE,
-        select: {
-          id: true,
-          type: true,
-          value: true,
-          description: true,
-          scamCategory: true,
-          reporterName: true,
-          createdAt: true,
-        },
-      }),
-    ]);
+  const [total, { results: items }] = await Promise.all([
+    count(`SELECT COUNT(*) AS n FROM Report WHERE ${where}`, ...params),
+    db()
+      .prepare(
+        `SELECT id, type, value, description, scamCategory, reporterName, createdAt
+         FROM Report WHERE ${where}
+         ORDER BY createdAt DESC LIMIT ? OFFSET ?`
+      )
+      .bind(...params, PAGE_SIZE, (page - 1) * PAGE_SIZE)
+      .all(),
+  ]);
 
-    res.json({ items, total, page, pageSize: PAGE_SIZE });
-  })
-);
+  return c.json({ items, total, page, pageSize: PAGE_SIZE });
+});
+
+/** `SELECT <col> AS k, COUNT(*) AS n ... GROUP BY <col>` → { k: n }. */
+async function countBy(column: 'type' | 'scamCategory'): Promise<Record<string, number>> {
+  const { results } = await db()
+    .prepare(
+      `SELECT ${column} AS k, COUNT(*) AS n FROM Report WHERE status = 'APPROVED' GROUP BY ${column}`
+    )
+    .all<{ k: string; n: number }>();
+  return Object.fromEntries(results.map((r) => [r.k, r.n]));
+}
 
 // GET /api/reports/stats (§4.3)
-router.get(
-  '/stats',
-  asyncHandler(async (_req, res) => {
-    const where = { status: 'APPROVED' };
-    const [total, byTypeRaw, byCategoryRaw] = await Promise.all([
-      prisma.report.count({ where }),
-      prisma.report.groupBy({ by: ['type'], where, _count: { _all: true } }),
-      prisma.report.groupBy({ by: ['scamCategory'], where, _count: { _all: true } }),
-    ]);
-
-    const byType = Object.fromEntries(byTypeRaw.map((r) => [r.type, r._count._all]));
-    const byCategory = Object.fromEntries(byCategoryRaw.map((r) => [r.scamCategory, r._count._all]));
-    res.json({ total, byType, byCategory });
-  })
-);
+router.get('/stats', async (c) => {
+  const [total, byType, byCategory] = await Promise.all([
+    count("SELECT COUNT(*) AS n FROM Report WHERE status = 'APPROVED'"),
+    countBy('type'),
+    countBy('scamCategory'),
+  ]);
+  return c.json({ total, byType, byCategory });
+});
 
 const createSchema = z.object({
   type: z.enum(REPORT_TYPES),
@@ -91,27 +94,37 @@ const createSchema = z.object({
 });
 
 // POST /api/reports — new reports start as PENDING (§4.3)
-router.post(
-  '/',
-  asyncHandler(async (req, res) => {
-    const data = createSchema.parse(req.body);
-    const report = await prisma.report.create({
-      data: {
-        ...data,
-        reporterName: data.reporterName || null,
-        normalizedValue: normalizeReportValue(data.type, data.value),
-        status: 'PENDING',
-      },
-    });
-    res.status(201).json({
-      id: report.id,
-      type: report.type,
-      value: report.value,
-      status: report.status,
-      createdAt: report.createdAt,
+router.post('/', async (c) => {
+  const data = createSchema.parse(await readJson(c));
+  const id = newId();
+  const createdAt = nowIso();
+  await db()
+    .prepare(
+      `INSERT INTO Report (id, type, value, normalizedValue, description, scamCategory, reporterName, status, createdAt)
+       VALUES (?, ?, ?, ?, ?, ?, ?, 'PENDING', ?)`
+    )
+    .bind(
+      id,
+      data.type,
+      data.value,
+      normalizeReportValue(data.type, data.value),
+      data.description,
+      data.scamCategory,
+      data.reporterName || null,
+      createdAt
+    )
+    .run();
+  return c.json(
+    {
+      id,
+      type: data.type,
+      value: data.value,
+      status: 'PENDING',
+      createdAt,
       message: 'Report submitted and pending moderation',
-    });
-  })
-);
+    },
+    201
+  );
+});
 
 export default router;

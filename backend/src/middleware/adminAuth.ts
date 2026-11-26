@@ -1,5 +1,5 @@
-import { timingSafeEqual } from 'node:crypto';
-import { NextFunction, Request, Response } from 'express';
+import { env } from 'cloudflare:workers';
+import { createMiddleware } from 'hono/factory';
 import { ApiError } from './errorHandler';
 
 /**
@@ -15,44 +15,41 @@ import { ApiError } from './errorHandler';
  */
 export const MIN_TOKEN_LENGTH = 16;
 
-/** Read lazily so tests can set the env var per case. */
+/** Read per request, so tests can change it between cases. */
 function configuredToken(): string {
-  return (process.env.ADMIN_TOKEN ?? '').trim();
+  return (env.ADMIN_TOKEN ?? '').trim();
 }
 
-/** Length-independent comparison, so timing never leaks the token length. */
+/** Constant-time for equal lengths; the length check alone leaks only length. */
 function tokensMatch(provided: string, expected: string): boolean {
-  const a = Buffer.from(provided, 'utf8');
-  const b = Buffer.from(expected, 'utf8');
-  if (a.length !== b.length) return false;
-  return timingSafeEqual(a, b);
+  const enc = new TextEncoder();
+  const a = enc.encode(provided);
+  const b = enc.encode(expected);
+  if (a.byteLength !== b.byteLength) return false;
+  return crypto.subtle.timingSafeEqual(a, b);
 }
 
-export function requireAdmin(req: Request, _res: Response, next: NextFunction) {
+export const requireAdmin = createMiddleware(async (c, next) => {
   const expected = configuredToken();
 
   if (!expected) {
-    return next(
-      new ApiError(
-        503,
-        'ADMIN_DISABLED',
-        'Moderation is disabled: set ADMIN_TOKEN on the server to enable it'
-      )
+    throw new ApiError(
+      503,
+      'ADMIN_DISABLED',
+      'Moderation is disabled: set ADMIN_TOKEN on the server to enable it'
     );
   }
   if (expected.length < MIN_TOKEN_LENGTH) {
-    return next(
-      new ApiError(
-        503,
-        'ADMIN_DISABLED',
-        `Moderation is disabled: ADMIN_TOKEN must be at least ${MIN_TOKEN_LENGTH} characters`
-      )
+    throw new ApiError(
+      503,
+      'ADMIN_DISABLED',
+      `Moderation is disabled: ADMIN_TOKEN must be at least ${MIN_TOKEN_LENGTH} characters`
     );
   }
 
-  const header = req.header('x-admin-token');
+  const header = c.req.header('x-admin-token');
   if (!header || !tokensMatch(header, expected)) {
-    return next(new ApiError(401, 'UNAUTHORIZED', 'Invalid or missing admin token'));
+    throw new ApiError(401, 'UNAUTHORIZED', 'Invalid or missing admin token');
   }
-  return next();
-}
+  await next();
+});

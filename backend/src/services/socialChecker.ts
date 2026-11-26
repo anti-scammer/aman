@@ -11,7 +11,7 @@
  */
 import { BRAND_LABEL_AR, matchBrandImpersonation } from '../lib/brands';
 import { normalizeSocialAccount, normalizeUrl } from '../lib/normalize';
-import { prisma } from '../lib/prisma';
+import { count, logCheck, placeholders } from '../lib/db';
 import { Reason, Verdict, verdictForScore } from './urlChecker';
 
 export type SocialPlatform =
@@ -183,9 +183,10 @@ export async function checkSocial(
       [normalizeSocialAccount(rawInput), normalizeUrl(rawInput), base.handle].filter(Boolean)
     ),
   ];
-  const communityReports = await prisma.report.count({
-    where: { type: 'SOCIAL_ACCOUNT', status: 'APPROVED', normalizedValue: { in: candidates } },
-  });
+  const communityReports = await count(
+    `SELECT COUNT(*) AS n FROM Report WHERE type = 'SOCIAL_ACCOUNT' AND status = 'APPROVED' AND normalizedValue IN (${placeholders(candidates.length)})`,
+    ...candidates
+  );
   if (communityReports > 0) {
     score += Math.min(45, 25 + (communityReports - 1) * 10);
     reasons.push({
@@ -196,10 +197,12 @@ export async function checkSocial(
   }
 
   // Check-frequency signal: same account checked often recently
-  const since = new Date(Date.now() - 24 * 60 * 60 * 1000);
-  const recentChecks = await prisma.checkLog.count({
-    where: { kind: 'SOCIAL', normalizedValue: base.normalizedValue, createdAt: { gte: since } },
-  });
+  const since = new Date(Date.now() - 24 * 60 * 60 * 1000).toISOString();
+  const recentChecks = await count(
+    "SELECT COUNT(*) AS n FROM CheckLog WHERE kind = 'SOCIAL' AND normalizedValue = ? AND createdAt >= ?",
+    base.normalizedValue,
+    since
+  );
   if (recentChecks >= 5) {
     score += 10;
     reasons.push({
@@ -213,9 +216,7 @@ export async function checkSocial(
   const verdict = verdictForScore(score);
 
   if (opts.log !== false) {
-    await prisma.checkLog.create({
-      data: { kind: 'SOCIAL', normalizedValue: base.normalizedValue, verdict, score },
-    });
+    await logCheck('SOCIAL', base.normalizedValue, verdict, score);
   }
 
   return { ...base, score, verdict, reasons, communityReports };
