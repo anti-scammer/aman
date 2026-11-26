@@ -13,7 +13,7 @@
     "",
     "Durations here match script.ar.md. If a recorded voice track is supplied,",
     "",
-    "narration is spoken by edge-tts using the voice named above. Scene durations",
+    "narration is spoken by Gemini TTS using the voice named above. Scene durations",
     "are recomputed from the generated audio, so editing narration retimes the video.",
     "build.mjs stretches each scene to its narration instead and the cues follow."
   ],
@@ -333,5 +333,5 @@
       "narration": "الفحص يتم على الخادم، فتتحسّن القواعد لكل العملاء دفعة واحدة. واجهة برمجية واحدة، وثلاثة عملاء، ومئة وواحد وخمسون اختبارًا آليًا."
     }
   ],
-  "voice": "ar-JO-SanaNeural"
+  "voice": "Sulafat"
 }

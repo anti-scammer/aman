@@ -1,31 +1,35 @@
 /**
- * Arabic narration for the walkthrough video, via edge-tts.
+ * Arabic narration for the videos, via Gemini text-to-speech.
  *
- * The naturalness of a neural TTS voice depends far less on which voice you
- * pick than on how you feed it. Handing the model a whole paragraph makes it
- * rush the clause boundaries and run out of breath; the result is the flat,
- * hurried delivery people recognise as "robotic". So this script does three
- * things instead:
+ * Each scene is sent as a whole, not a sentence at a time. Gemini paces a
+ * paragraph itself, with pauses of half a second to a second between
+ * sentences, and one request per scene keeps the tone consistent across the
+ * scene and stays well inside the TTS rate limits. Only scenes longer than
+ * CHUNK_CHARS are split, at sentence boundaries, because delivery drifts on
+ * very long inputs.
  *
- *   1. Splits the narration into sentences and synthesises each one alone, so
- *      every sentence gets its own intonation contour and a clean landing.
- *   2. Inserts a real silence between them, longer after a full stop than
- *      after a comma, which is what a person actually does.
- *   3. Slows the rate slightly. Explainer narration read at default speed
- *      sounds like an announcement; a little slower sounds like an explanation.
+ * Direction goes in as an inline audio tag ("[calm]"). Measured on this
+ * script: a written instruction such as "Read aloud in a calm voice:" is
+ * spoken out loud as part of the narration, in Arabic or in English, and
+ * the TTS models do not accept a system instruction.
  *
  * Each scene becomes one .mp3 whose duration then drives the scene's length in
  * the finished video, so the picture follows the voice rather than the reverse.
+ * A scene whose text, voice and model are unchanged since the last run is not
+ * synthesised again.
  *
- * Note: edge-tts sends the narration text to Microsoft's servers to synthesise
- * it. The text here is the project's own explainer copy, nothing sensitive.
+ * Needs GEMINI_API_KEY in the environment. The narration text is sent to
+ * Google to synthesise it; the text is the project's own explainer copy,
+ * nothing sensitive.
  *
- *   node tts.mjs                      all scenes, voice from scenes.json
- *   node tts.mjs --voice ar-JO-TaimNeural
- *   node tts.mjs --only 04-url        re-record one scene after an edit
+ *   GEMINI_API_KEY=... node tts.mjs           all scenes, voice from scenes.json
+ *   node tts.mjs --voice Kore                 another prebuilt Gemini voice
+ *   node tts.mjs --only 04-url                re-record one scene after an edit
+ *   node tts.mjs --force                      ignore the cache
  */
 
 import { execFile } from 'node:child_process'
+import { createHash } from 'node:crypto'
 import { mkdir, readFile, rm, writeFile } from 'node:fs/promises'
 import { promisify } from 'node:util'
 import path from 'node:path'
@@ -45,69 +49,91 @@ const run = promisify(execFile)
 const HERE = import.meta.dirname
 const OUT = path.join(HERE, 'build', SPEC_NAME, 'audio')
 
-/** Pause after a sentence, by the punctuation that ended it (seconds). */
-const PAUSE = {
-  '.': 0.42,
-  '؟': 0.5,
-  '!': 0.45,
-  ':': 0.34,
-  '،': 0.2,
-  '؛': 0.3,
-  default: 0.36,
-}
+const MODEL = 'gemini-3.8-flash-tts'
+const ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`
+/** Spoken style. An audio tag, not a sentence: see the note above. */
+const STYLE_TAG = '[calm]'
+/** Scenes longer than this are split at sentence ends. */
+const CHUNK_CHARS = 600
+/** Silence between the chunks of one split scene (seconds). */
+const CHUNK_GAP = 0.5
+/** Gemini answers with 16-bit mono PCM at this rate. */
+const SAMPLE_RATE = 24000
 
-/** Slightly under the default pace; see the note above. */
-const RATE = '-8%'
-
-/**
- * Split Arabic narration into speakable sentences, keeping the punctuation that
- * ended each one so the pause after it can be sized accordingly.
- *
- * Colons matter here: the script uses them to introduce lists, and the model
- * otherwise runs straight through without the small beat a reader expects.
- */
-function sentences(text) {
+/** Split text into pieces of at most CHUNK_CHARS, ending on sentence marks. */
+function chunks(text) {
+  const sentences = text.trim().match(/[^.؟!؛]+[.؟!؛]*/g) ?? [text]
   const out = []
   let buf = ''
-  for (const ch of text.trim()) {
-    buf += ch
-    if ('.؟!:؛'.includes(ch)) {
-      out.push({ text: buf.trim(), end: ch })
+  for (const s of sentences) {
+    if (buf && (buf + s).length > CHUNK_CHARS) {
+      out.push(buf.trim())
       buf = ''
     }
+    buf += s
   }
-  if (buf.trim()) out.push({ text: buf.trim(), end: 'default' })
-
-  // A fragment too short to carry its own contour belongs with its neighbour.
-  return out.reduce((acc, s) => {
-    const prev = acc.at(-1)
-    if (prev && s.text.length < 12) {
-      prev.text += ' ' + s.text
-      prev.end = s.end
-      return acc
-    }
-    acc.push(s)
-    return acc
-  }, [])
+  if (buf.trim()) out.push(buf.trim())
+  return out
 }
 
-async function speak(text, voice, file) {
-  await run('python3', [
-    '-m', 'edge_tts',
-    '--voice', voice,
-    // Joined with "=" on purpose: a negative rate as a separate argument is
-    // taken for another flag by argparse.
-    `--rate=${RATE}`,
-    '--text', text,
-    '--write-media', file,
-  ])
+const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
+
+/**
+ * Synthesise one piece of text to a WAV file. Retries on 429 and 5xx, which
+ * the TTS models return often under load, with a growing wait.
+ */
+async function speak(text, voice, file, key) {
+  const body = JSON.stringify({
+    contents: [{ parts: [{ text: `${STYLE_TAG} ${text}` }] }],
+    generationConfig: {
+      responseModalities: ['AUDIO'],
+      speechConfig: { voiceConfig: { prebuiltVoiceConfig: { voiceName: voice } } },
+    },
+  })
+
+  for (let attempt = 1; ; attempt++) {
+    const res = await fetch(ENDPOINT, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json', 'x-goog-api-key': key },
+      body,
+    })
+    if (res.ok) {
+      const data = await res.json()
+      const audio = data.candidates?.[0]?.content?.parts?.find((p) => p.inlineData)?.inlineData
+      if (!audio) throw new Error(`no audio in the response for: ${text.slice(0, 40)}…`)
+      const pcm = Buffer.from(audio.data, 'base64')
+      // The mime type has said both audio/wav and audio/L16 for the same model;
+      // a RIFF header is the reliable test.
+      const raw = pcm.subarray(0, 4).toString() === 'RIFF' ? null : pcm
+      if (raw) {
+        await writeFile(file + '.pcm', raw)
+        await run('ffmpeg', [
+          '-hide_banner', '-loglevel', 'error', '-y',
+          '-f', 's16le', '-ar', String(SAMPLE_RATE), '-ac', '1', '-i', file + '.pcm', file,
+        ])
+        await rm(file + '.pcm')
+      } else {
+        await writeFile(file, pcm)
+      }
+      return
+    }
+
+    const retryable = res.status === 429 || res.status >= 500
+    const detail = (await res.text()).slice(0, 200)
+    if (!retryable || attempt >= 6) {
+      throw new Error(`Gemini TTS ${res.status}: ${detail}`)
+    }
+    const wait = Math.min(60, 5 * 2 ** (attempt - 1))
+    console.log(`    ${res.status}, retrying in ${wait}s`)
+    await sleep(wait * 1000)
+  }
 }
 
 async function silence(seconds, file) {
   await run('ffmpeg', [
     '-hide_banner', '-loglevel', 'error', '-y',
-    '-f', 'lavfi', '-i', `anullsrc=r=24000:cl=mono`,
-    '-t', String(seconds), '-c:a', 'libmp3lame', '-q:a', '4', file,
+    '-f', 'lavfi', '-i', `anullsrc=r=${SAMPLE_RATE}:cl=mono`,
+    '-t', String(seconds), file,
   ])
 }
 
@@ -124,16 +150,23 @@ const argOf = (name) => {
   return i === -1 ? undefined : args[i + 1]
 }
 
+const key = process.env.GEMINI_API_KEY
+if (!key) {
+  console.error('GEMINI_API_KEY is not set')
+  process.exit(1)
+}
+
 const spec = JSON.parse(await readFile(path.join(HERE, SPEC_FILE), 'utf8'))
 const voice = argOf('--voice') ?? spec.voice
 const only = argOf('--only')
+const force = args.includes('--force')
 
 await mkdir(OUT, { recursive: true })
 const parts = path.join(OUT, 'parts')
 await rm(parts, { recursive: true, force: true })
 await mkdir(parts, { recursive: true })
 
-console.log(`voice: ${voice}   rate: ${RATE}`)
+console.log(`model: ${MODEL}   voice: ${voice}`)
 
 // Merge rather than replace: re-recording one scene with --only must not
 // discard the timings of the others, which the build depends on.
@@ -145,29 +178,43 @@ try {
   // First run.
 }
 
+/** What each scene's audio was made from, so unchanged scenes are skipped. */
+const cacheFile = path.join(OUT, 'sources.json')
+let sources = {}
+try {
+  sources = JSON.parse(await readFile(cacheFile, 'utf8'))
+} catch {
+  // First run.
+}
+
 for (const scene of spec.scenes) {
   if (only && scene.id !== only) continue
+  if (!scene.narration?.trim()) continue
 
-  const pieces = sentences(scene.narration)
+  const out = path.join(OUT, `${scene.id}.mp3`)
+  const source = createHash('sha256')
+    .update([MODEL, voice, STYLE_TAG, scene.narration].join('\n'))
+    .digest('hex')
+  if (!force && sources[scene.id] === source && scene.id in timings) {
+    console.log(`  ${scene.id.padEnd(18)} unchanged    ${timings[scene.id]}s`)
+    continue
+  }
+
+  const pieces = chunks(scene.narration)
   const list = []
-  for (const [i, s] of pieces.entries()) {
-    const speech = path.join(parts, `${scene.id}-${i}.mp3`)
-    await speak(s.text, voice, speech)
+  for (const [i, text] of pieces.entries()) {
+    const speech = path.join(parts, `${scene.id}-${i}.wav`)
+    await speak(text, voice, speech, key)
     list.push(speech)
-
-    const gap = PAUSE[s.end] ?? PAUSE.default
-    // No trailing pause on the last sentence; the scene cut supplies it.
     if (i < pieces.length - 1) {
-      const quiet = path.join(parts, `${scene.id}-${i}-gap.mp3`)
-      await silence(gap, quiet)
+      const quiet = path.join(parts, `${scene.id}-${i}-gap.wav`)
+      await silence(CHUNK_GAP, quiet)
       list.push(quiet)
     }
   }
 
   const manifest = path.join(parts, `${scene.id}.txt`)
   await writeFile(manifest, list.map((f) => `file '${f}'`).join('\n'))
-
-  const out = path.join(OUT, `${scene.id}.mp3`)
   await run('ffmpeg', [
     '-hide_banner', '-loglevel', 'error', '-y',
     '-f', 'concat', '-safe', '0', '-i', manifest,
@@ -175,7 +222,11 @@ for (const scene of spec.scenes) {
   ])
 
   timings[scene.id] = Number((await duration(out)).toFixed(2))
-  console.log(`  ${scene.id.padEnd(18)} ${pieces.length} sentence(s)  ${timings[scene.id]}s`)
+  sources[scene.id] = source
+  // Saved per scene, so a run stopped by a quota error keeps what it made.
+  await writeFile(cacheFile, JSON.stringify(sources, null, 2) + '\n')
+  await writeFile(timingsFile, JSON.stringify(timings, null, 2) + '\n')
+  console.log(`  ${scene.id.padEnd(18)} ${pieces.length} request(s)  ${timings[scene.id]}s`)
 }
 
 // Keep the file in scene order so it reads as a running order.

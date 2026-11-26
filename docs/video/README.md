@@ -74,15 +74,23 @@ recorded.
 
 ## Choices worth knowing about
 
-**The voice is synthetic.** `tts.mjs` uses edge-tts: free, no account. Its
-naturalness depends far less on which voice is chosen than on how the text is
-fed to it, so each sentence is synthesised alone, real pauses are inserted
-between them, and the rate is dropped slightly. Handing the model a whole
-paragraph is what produces the hurried, flat delivery people recognise as
-robotic. Swap voices with `--voice ar-JO-TaimNeural`.
+**The voice is synthetic.** `tts.mjs` uses Gemini text-to-speech
+(`gemini-3.8-flash-tts`, voice `Sulafat`) and needs `GEMINI_API_KEY` set. Each
+scene goes to the model as one request, because Gemini paces a paragraph well on
+its own and one request keeps the tone even across a scene. Scenes over 600
+characters are split at sentence ends. Swap voices with `--voice Kore`.
 
-edge-tts sends the narration text to Microsoft's servers to synthesise it. The
-text is the project's own explainer copy, nothing sensitive.
+Direction is the inline tag `[calm]`. A written instruction such as "Read aloud
+in a calm voice:" gets spoken as part of the narration, and the TTS models do not
+accept a system instruction.
+
+The free tier allows 10 TTS requests a day per model. The walkthrough is 12
+requests and the deep dive about 35, so on the free tier they take more than one
+day. A re-run skips every scene whose text and voice are unchanged, so it picks
+up where the quota stopped it.
+
+Gemini receives the narration text to synthesise it. The text is the project's
+own explainer copy, nothing sensitive.
 
 To use a recorded human voice instead, drop one `.mp3` per scene into
 `build/<spec>/audio/` with the same filenames and re-run `build.mjs`; it reads

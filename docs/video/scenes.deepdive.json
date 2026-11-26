@@ -8,7 +8,7 @@
     "",
     "Build with:  node <stage>.mjs --spec scenes.deepdive.json"
   ],
-  "voice": "ar-JO-SanaNeural",
+  "voice": "Sulafat",
   "width": 1920,
   "height": 1080,
   "fps": 30,
