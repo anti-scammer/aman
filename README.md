@@ -84,6 +84,10 @@ The app runs on Cloudflare at <https://aman.khudair.workers.dev>. One Worker
 serves the web app and the API at `/api`, on a D1 database. The moderation
 console is at `/admin`.
 
+The showcase page in `docs/demo/` is at <https://aman-demo.khudair.workers.dev>,
+served as static files by its own Worker. Deploy it with `npx wrangler deploy`
+from that folder.
+
 ## Quick start
 
 **Development** (a local D1 database, through Wrangler):

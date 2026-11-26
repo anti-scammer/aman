@@ -1,0 +1,14 @@
+{
+  // The showcase page, served as static files from this folder.
+  // Deploy from here with: npx wrangler deploy
+  "$schema": "../../backend/node_modules/wrangler/config-schema.json",
+  "name": "aman-demo",
+  "account_id": "0f74539e66ae15a5301af68e1d023357",
+  "compatibility_date": "2026-11-20",
+  "workers_dev": true,
+  "preview_urls": false,
+  "assets": {
+    "directory": ".",
+    "not_found_handling": "404-page"
+  }
+}
