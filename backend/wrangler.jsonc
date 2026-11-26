@@ -44,5 +44,11 @@
   // ADMIN_TOKEN is a secret: `wrangler secret put ADMIN_TOKEN`. Locally it is
   // read from .dev.vars. Without it the moderation API stays disabled.
 
-  "observability": { "enabled": true }
+  // Keep what the code logs (errors, LLM failures) but not the per-request
+  // invocation records, which carry request metadata. The data policy in
+  // docs/how-it-works.html §8 promises we keep no IP addresses.
+  "observability": {
+    "enabled": true,
+    "logs": { "enabled": true, "invocation_logs": false }
+  }
 }
