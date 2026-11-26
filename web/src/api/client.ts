@@ -4,7 +4,8 @@
  */
 
 export const API_BASE_URL: string =
-  (import.meta.env.VITE_API_URL as string | undefined) ?? 'http://localhost:3000/api'
+  // `||`, not `??`: an empty VITE_API_URL means unset, not an empty base.
+  (import.meta.env.VITE_API_URL as string | undefined) || '/api'
 
 // ---------------------------------------------------------------------------
 // Shared types

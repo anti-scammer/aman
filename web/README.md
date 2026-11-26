@@ -34,7 +34,7 @@ Built with **Vite + React + TypeScript** (no UI framework, plain CSS).
 ## Requirements
 
 - Node.js 20+ (and npm)
-- The backend API running on `http://localhost:3000` (see `../backend`)
+- The backend Worker running under `npm run dev` in `../backend`, on `http://localhost:8787`
 
 ## Setup & Run
 
@@ -44,11 +44,13 @@ npm install
 npm run dev        # dev server on http://localhost:5173
 ```
 
-The app expects the API at `http://localhost:3000/api` by default. To point it
-elsewhere, create a `.env` file (see `.env.example`):
+The app calls `/api` on its own origin. In production the Worker in
+`../backend` serves both the app and the API, so that is the same server. In
+development Vite proxies `/api` to `wrangler dev` on port 8787. To use some
+other API, create a `.env` file (see `.env.example`):
 
 ```bash
-VITE_API_URL=http://localhost:3000/api
+VITE_API_URL=https://aman.example.workers.dev/api
 ```
 
 ## Moderation console (`/admin`)
