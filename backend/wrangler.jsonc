@@ -6,6 +6,11 @@
   "compatibility_date": "2026-11-20",
   "compatibility_flags": ["nodejs_compat"],
 
+  // Served at https://aman.khudair.workers.dev. Preview URLs are off because
+  // every version shares the one production database.
+  "workers_dev": true,
+  "preview_urls": false,
+
   // The React app is built into ../web/dist and served from the same origin,
   // so the SPA calls /api without CORS. Requests under /api reach the Worker
   // first; every other path is a static file, or index.html so that React
