@@ -116,8 +116,8 @@ MethodChannel, and the tab explains the limitation instead of failing.
 ## Requirements
 
 - Flutter 3.x (developed against 3.46.0 master channel)
-- The backend running locally on port 3000 (see `../backend`):
-  `cd ../backend && npm install && npx prisma migrate dev && npm run seed && npm run dev`
+- For debug builds, the backend Worker running locally on port 8787 (see
+  `../backend`): `cd ../backend && npm install && npm run db:migrate:local && npm run db:seed:local && npm run dev`
 
 ## Dependencies
 
@@ -156,21 +156,26 @@ flutter test
 
 The client (`lib/api/api_client.dart`) picks its base URL automatically:
 
-| Platform | Default base URL |
+| Build | Default base URL |
 |---|---|
-| iOS simulator, desktop, web | `http://localhost:3000/api` |
-| **Android emulator** | `http://10.0.2.2:3000/api` (the emulator's alias for the host machine's `localhost`) |
+| Release (`flutter build apk --release`) | `https://aman.khudair.workers.dev/api`, the deployed Worker |
+| Debug on iOS simulator, desktop, web | `http://localhost:8787/api` |
+| Debug on the **Android emulator** | `http://10.0.2.2:8787/api` (the emulator's alias for the host machine's `localhost`) |
 
 To point at another host (e.g. a physical phone talking to your laptop on the
 same Wi-Fi network), override it at build time:
 
 ```bash
-flutter run --dart-define=API_URL=http://192.168.1.10:3000/api
+flutter run --dart-define=API_URL=http://192.168.1.10:8787/api
 ```
+
+`wrangler dev` listens on localhost only, so for that case start it with
+`npx wrangler dev --ip 0.0.0.0` in `../backend`.
 
 Note: the app allows cleartext (plain `http`) traffic to support local
 development (`android:usesCleartextTraffic="true"` on Android, an ATS
-localhost exception on iOS). Restrict this before any production release.
+localhost exception on iOS). The production URL is HTTPS, so this could be
+limited to debug builds before a store release.
 
 ## Project structure
 

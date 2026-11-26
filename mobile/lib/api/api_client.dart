@@ -27,9 +27,10 @@ class ApiException implements Exception {
 /// Thin typed client over the Antiscammer REST API (see PROJECT_PLAN.md §4).
 ///
 /// The base URL can be overridden at build time:
-///   flutter run --dart-define=API_URL=http://192.168.1.10:3000/api
-/// Otherwise it defaults to http://localhost:3000/api, except on the Android
-/// emulator where the host machine is reachable at 10.0.2.2.
+///   flutter run --dart-define=API_URL=http://192.168.1.10:8787/api
+/// Otherwise a release build talks to the deployed Worker, and a debug build
+/// to `wrangler dev` on this machine: http://localhost:8787/api, or
+/// 10.0.2.2 on the Android emulator, which is how it reaches the host.
 class ApiClient {
   ApiClient({http.Client? httpClient, String? baseUrl, this.timeout = const Duration(seconds: 12)})
       : _http = httpClient ?? http.Client(),
@@ -42,13 +43,17 @@ class ApiClient {
   /// Compile-time override via --dart-define=API_URL=...
   static const String _envApiUrl = String.fromEnvironment('API_URL');
 
+  /// The production Worker (backend/wrangler.jsonc).
+  static const String productionBaseUrl = 'https://aman.khudair.workers.dev/api';
+
   static String get defaultBaseUrl {
     if (_envApiUrl.isNotEmpty) return _envApiUrl;
+    if (kReleaseMode) return productionBaseUrl;
     // The Android emulator maps the host machine's loopback to 10.0.2.2.
     if (!kIsWeb && defaultTargetPlatform == TargetPlatform.android) {
-      return 'http://10.0.2.2:3000/api';
+      return 'http://10.0.2.2:8787/api';
     }
-    return 'http://localhost:3000/api';
+    return 'http://localhost:8787/api';
   }
 
   // ---------------------------------------------------------------- checkers
