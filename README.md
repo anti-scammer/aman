@@ -16,7 +16,7 @@ illustrated walkthrough is in [`docs/how-it-works.html`](./docs/how-it-works.htm
 | Feature | How it works |
 |---|---|
 | **URL checker** | Local heuristics — lookalikes of Palestinian brands (Jawwal, Ooredoo, Bank of Palestine, PalPay, Reflect…), punycode, IP hosts, suspicious TLDs, shorteners, missing HTTPS — plus community reports and a check-frequency signal |
-| **Message analyzer** | Weighted Arabic/English scam-pattern engine (prize, delivery, job, bank phishing, OTP theft, urgency), sender-aware, with an optional local-LLM second opinion |
+| **Message analyzer** | Weighted Arabic/English scam-pattern engine (prize, delivery, job, bank phishing, OTP theft, urgency), sender-aware, with an optional Workers AI second opinion |
 | **Social account checker** | Brand impersonation in handles (Levenshtein + substring), scam keywords, digit-suffix patterns, matching reports |
 | **Sender / caller checker** | Curated registry of official Palestinian senders vs. community-reported numbers, with explicit spoofing warnings |
 | **Community reports** | Users report scam numbers, URLs, and accounts; moderated before publication; searchable by anyone |
@@ -72,29 +72,49 @@ The full set, including the moderation console and the English interface, is in
 ## Layout
 
 ```
-backend/   Express + TypeScript + Prisma  — the API and all detection engines
+backend/   Cloudflare Worker: Hono + D1 + Workers AI, the API and all detection engines
 web/       React + Vite + TypeScript      — Arabic-first RTL web app
 mobile/    Flutter + Android/Kotlin       — mobile app and real-time protection
 docs/      how-it-works explainer, screenshots
 ```
 
+## Live
+
+The app runs on Cloudflare at <https://aman.khudair.workers.dev>. One Worker
+serves the web app and the API at `/api`, on a D1 database. The moderation
+console is at `/admin`.
+
 ## Quick start
 
-**Development** (SQLite, no external services):
+**Development** (a local D1 database, through Wrangler):
 
 ```bash
-cd backend && npm install && npx prisma migrate dev && npm run seed
-ADMIN_TOKEN=$(openssl rand -hex 24) npm run dev     # :3000
+cd backend && npm install
+cp .dev.vars.example .dev.vars   # set ADMIN_TOKEN: openssl rand -hex 24
+npm run db:migrate:local && npm run db:seed:local
+npm run dev                                         # :8787
 
-cd ../web && npm install && npm run dev             # :5173
+cd ../web && npm install && npm run dev             # :5173, proxies /api to :8787
 
 cd ../mobile && flutter pub get && flutter run
 ```
 
+**Deploy** (needs `wrangler login`):
+
+```bash
+cd backend
+npm run db:migrate:remote   # schema changes only
+npm run deploy              # builds ../web, uploads the Worker and the assets
+```
+
+The production database was seeded once with `npm run db:seed:remote`. That
+script empties every table first, so do not run it again once real reports
+exist. The moderation secret is set with `npx wrangler secret put ADMIN_TOKEN`.
+
 ## Tests
 
 ```bash
-cd backend && npm test     # 85 — analyzers, normalization, blocklist, moderation
+cd backend && npm test     # 86 — analyzers, normalization, blocklist, moderation
 cd web     && npm test     # 52 — API client, i18n, verdicts, admin flow
 cd mobile  && flutter test # 14 — screens, models, protection tab (incl. iOS state)
 ```

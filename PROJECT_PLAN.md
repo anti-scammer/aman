@@ -34,26 +34,24 @@ A web + mobile platform with four features:
        │    REST / JSON     │
        └─────────┬──────────┘
                  ▼
-        ┌─────────────────┐
-        │  Backend (Node) │
-        │  Express + TS   │
-        │  Prisma ORM     │
-        └────────┬────────┘
-                 ▼
-        ┌─────────────────┐
-        │ SQLite (dev)    │
-        │ → PostgreSQL    │
-        │   (production)  │
-        └─────────────────┘
+        ┌─────────────────────┐
+        │ Cloudflare Worker   │
+        │ Hono + TS           │
+        │ serves web + /api   │
+        └───┬─────────────┬───┘
+            ▼             ▼
+    ┌──────────────┐ ┌──────────────┐
+    │ D1 (SQLite)  │ │ Workers AI   │
+    └──────────────┘ └──────────────┘
 ```
 
 - **Monorepo layout:** `backend/`, `web/`, `mobile/`.
 - **URL analysis:** local heuristics (lookalike domains of Palestinian brands, punycode, suspicious TLDs, IP-literal URLs, URL shorteners, keyword stuffing, **missing/invalid HTTPS**) + community blocklist from the reports DB + **check-frequency signal** (a URL being checked unusually often indicates an active scam campaign). Optional Google Safe Browsing integration via env var (future).
-- **Message analysis:** rule engine with weighted Arabic/English scam patterns (prize, delivery, job, bank-credentials, urgency, OTP requests). Optional LLM second opinion via env var (future).
+- **Message analysis:** rule engine with weighted Arabic/English scam patterns (prize, delivery, job, bank-credentials, urgency, OTP requests). Optional LLM second opinion through Workers AI, bounded to ±25 points.
 
 ## 4. API Contract (v1)
 
-Base URL: `http://localhost:3000/api`
+Base URL: `/api` on the Worker's origin: `https://aman.khudair.workers.dev/api` in production, `http://localhost:8787/api` under `wrangler dev`.
 
 ### 4.1 URL Checker
 `POST /check-url`
@@ -160,7 +158,7 @@ Approving a `PHONE` report also makes it appear in `GET /blocklist/phones`, whic
 
 Errors: `{ "error": { "code": "VALIDATION_ERROR", "message": "..." } }` with proper HTTP status. Codes in use: `VALIDATION_ERROR` (400), `UNAUTHORIZED` (401), `NOT_FOUND` (404), `ADMIN_DISABLED` (503), `INTERNAL_ERROR` (500).
 
-## 5. Database Schema (Prisma)
+## 5. Database Schema (D1, `backend/migrations/`)
 
 - **Report**: id, type (`PHONE|URL|SOCIAL_ACCOUNT`), value, normalizedValue, description, scamCategory, reporterName?, status (`PENDING|APPROVED|REJECTED`), createdAt.
 - **Article**: id, slug, titleAr/En, summaryAr/En, bodyAr/En, category, createdAt.
@@ -197,7 +195,7 @@ Accordingly the Flutter `ProtectionService` returns `false` on any non-Android p
 2. **Week 3–4:** URL checker + message analyzer engines with tests.
 3. **Week 5–6:** Reports API + web frontend (all pages).
 4. **Week 7–8:** Flutter app.
-5. **Week 9–10:** Moderation ✅, deployment (Docker + Postgres) ✅, test coverage across all three tiers ✅, documentation chapter drafts.
+5. **Week 9–10:** Moderation ✅, deployment (Cloudflare Workers + D1) ✅, test coverage across all three tiers ✅, documentation chapter drafts.
 6. **Future work:** ML classifier trained on collected reports, browser extension, Safe Browsing API, iOS `CallKit`/`ILMessageFilter` blocklist extension (§7b).
 
 ## 9. Running the Project
@@ -205,8 +203,8 @@ Accordingly the Flutter `ProtectionService` returns `false` on any non-Android p
 ### Development
 
 ```bash
-# Backend — SQLite, no external services needed
-cd backend && npm install && npx prisma migrate dev && npm run seed && npm run dev   # :3000
+# Backend: a local D1 database through Wrangler
+cd backend && npm install && npm run db:migrate:local && npm run db:seed:local && npm run dev   # :8787
 
 # Web
 cd web && npm install && npm run dev                                                # :5173
@@ -215,19 +213,17 @@ cd web && npm install && npm run dev                                            
 cd mobile && flutter pub get && flutter run
 ```
 
-To use the moderation console in development, start the backend with a token:
-
-```bash
-ADMIN_TOKEN=$(openssl rand -hex 24) npm run dev     # then open http://localhost:5173/admin
-```
+To use the moderation console in development, put a token in `backend/.dev.vars`
+(copy `.dev.vars.example`), restart `npm run dev`, then open
+`http://localhost:5173/admin`.
 
 ### Tests
 
 ```bash
-cd backend && npm test     # 85 tests — analyzers, normalization, blocklist, moderation
+cd backend && npm test     # 86 tests — analyzers, normalization, blocklist, moderation
 cd web     && npm test     # 52 tests — API client, i18n, verdict rendering, admin flow
 cd mobile  && flutter test # 14 tests — screens, models, protection tab (incl. the iOS state)
 ```
 
-151 tests across the three tiers.
+152 tests across the three tiers.
 
