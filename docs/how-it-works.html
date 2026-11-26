@@ -216,7 +216,7 @@
   <div class="inner">
     <h1>Palestinian User Protection Platform from Digital Fraud</h1>
     <p class="sub">Methodology &amp; System Design Document: how the platform detects suspicious links, measures their spread, and protects users without surveilling them</p>
-    <div class="meta">Graduation Project · Revised August 2026</div>
+    <div class="meta">Graduation Project · Revised November 2026</div>
     <div class="meta">Prepared by: Dania Abu Muailek · Arwa Khudair · Ru'a Bashir · Joman Al-Hasanat · Malak Rayyan</div>
     <div class="meta">Supervisor: Hadi Alnabriss</div>
   </div>
@@ -337,9 +337,9 @@ flowchart TB
     AD["Moderation console<br/>/admin"] -- "x-admin-token" --> API
     M --> N["Android native layer<br/>call screening · SMS · overlay"]
     N -- "blocklist sync, then offline matching" --> API
-    API["<b>REST API</b> · Node.js + Express<br/>─────────────<br/>Detection: URL · message · social · sender<br/>Community: reports · moderation · flagged feed · blocklist<br/>Content: articles · quiz"]
-    API -. "bounded second opinion" .-> LLM(["Local LLM (optional)<br/>Ollama · ±25 max"])
-    API --> DB[("SQLite dev → PostgreSQL prod<br/>Reports · CheckLog · Articles · Quiz")]
+    API["<b>REST API</b> · Cloudflare Worker (Hono)<br/>─────────────<br/>Detection: URL · message · social · sender<br/>Community: reports · moderation · flagged feed · blocklist<br/>Content: articles · quiz"]
+    API -. "bounded second opinion" .-> LLM(["LLM (optional)<br/>Workers AI · ±25 max"])
+    API --> DB[("Cloudflare D1 (SQLite)<br/>Reports · CheckLog · Articles · Quiz")]
 </pre>
 <figcaption>Figure 1. System architecture as implemented. All clients consume the same REST API. The message analyzer reuses the URL engine for embedded links and the sender checker for sender trust. Moderation is the only writer that can flip a report to <code>APPROVED</code>, which is what makes it visible to the reports search, the flagged feed, and the phone blocklist the mobile app syncs.</figcaption>
 </figure>
@@ -349,12 +349,12 @@ flowchart TB
     <tr><td>Web frontend</td><td>React + Vite + TypeScript</td><td>Fast development, type safety, easy RTL/i18n</td></tr>
     <tr><td>Mobile</td><td>Flutter</td><td>One codebase for Android + iOS, strong RTL support</td></tr>
     <tr><td>Real-time protection</td><td>Kotlin (Android native)</td><td>Call screening, SMS receipt and system overlay are OS-level capabilities Flutter cannot reach (§8.1)</td></tr>
-    <tr><td>Backend</td><td>Node.js + Express + TypeScript</td><td>Same language as frontend, large ecosystem</td></tr>
-    <tr><td>ORM / DB</td><td>Prisma + SQLite → PostgreSQL</td><td>Zero-setup development, drop-in production upgrade</td></tr>
+    <tr><td>Backend</td><td>Cloudflare Workers + Hono + TypeScript</td><td>Same language as frontend; runs close to users with no server to maintain</td></tr>
+    <tr><td>Database</td><td>Cloudflare D1 (SQLite)</td><td>The same SQLite engine in development and production, with no database server to run</td></tr>
     <tr><td>Validation</td><td>Zod schemas</td><td>Every API input validated server-side</td></tr>
-    <tr><td>Optional AI layer</td><td>Ollama (local LLM)</td><td>A bounded second opinion on messages that runs on the operator's own machine, so no message ever leaves it (§9.3)</td></tr>
-    <tr><td>Deployment</td><td>Docker Compose + nginx</td><td>Reproducible production stack; nginx serves the SPA and proxies the API (§12)</td></tr>
-    <tr><td>Testing</td><td>Vitest · testing-library · flutter test</td><td>151 automated tests across the three tiers (§13.2)</td></tr>
+    <tr><td>Optional AI layer</td><td>Workers AI (Gemma 4)</td><td>A bounded second opinion on messages, with no model server to run. The message text goes to Cloudflare for that request (§9.3)</td></tr>
+    <tr><td>Deployment</td><td>Cloudflare Workers static assets</td><td>One Worker serves the web app and the API from the same address (§12)</td></tr>
+    <tr><td>Testing</td><td>Vitest · testing-library · flutter test</td><td>152 automated tests across the three tiers (§13.2)</td></tr>
   </tbody>
 </table>
 
@@ -385,7 +385,7 @@ flowchart LR
     <tr><td>3 · System design</td><td>Define detection signals and weights, REST API contract, database schema</td><td>Architecture (§4), signals table (§6)</td></tr>
     <tr><td>4 · Implementation</td><td>Backend engines → web app → mobile app, with unit tests per engine rule</td><td>Working platform</td></tr>
     <tr><td>5 · Evaluation</td><td>Precision / recall / F1 on the held-out labeled set; usability testing (SUS questionnaire) with local users</td><td>Results chapter</td></tr>
-    <tr><td>6 · Deployment</td><td>Dockerized deployment, PostgreSQL, monitoring</td><td>Public pilot</td></tr>
+    <tr><td>6 · Deployment</td><td>Deployment on Cloudflare (Workers, D1), monitoring</td><td>Public pilot</td></tr>
   </tbody>
 </table>
 
@@ -689,17 +689,17 @@ Text: <em>«مبروك! ربحت 10000 شيكل من جوال. لاستلام ا
 </table>
 <p class="footnote">Table 5c. Verdict: <strong>dangerous</strong>, score 100/100, categories PRIZE_SCAM · DELIVERY_SCAM · OTP_THEFT · BANK_PHISHING. Every one of these reasons is shown to the user in Arabic and English, so the verdict is never a bare number.</p>
 
-<h3>9.3 Optional local-LLM second opinion</h3>
+<h3>9.3 Optional LLM second opinion</h3>
 <p>
 Rules are reliable but literal. They catch the wordings we taught them and miss the ones we did not think
-of. To help with that, the analyzer can ask a <strong>local</strong> language model (Ollama) for a second
-opinion, on a short leash:
+of. To help with that, the analyzer can ask a language model (Gemma 4, through Cloudflare Workers AI) for a
+second opinion, on a short leash:
 </p>
 <ul>
   <li><strong>The rules always run first.</strong> The model never sets the score itself. It can only nudge a score the rules already produced, by at most <code>round(±confidence × 25)</code>.</li>
   <li><strong>It cannot clear a dangerous message.</strong> Anything the rules scored 60 or above stays at 35 or above no matter what the model says, so it can never talk a scam down into looking safe.</li>
   <li><strong>It cannot take the service down.</strong> If the model is missing, slow (we wait 12 seconds) or returns nonsense, the analyzer quietly carries on with the rules alone and the user notices nothing.</li>
-  <li><strong>It stays on our own machine.</strong> The model runs locally, so nobody's message is sent off to an outside company. It is switched off by default in the Docker setup.</li>
+  <li><strong>The message goes to Cloudflare, and only for that request.</strong> The model runs on Cloudflare's servers, so the text being checked is sent there to be classified. We send the message alone, with no sender, no IP address and nothing that identifies the person checking it. Anyone who would rather keep messages off a third party's servers can turn the model off with one setting (<code>LLM_ENABLED</code>), and the analyzer then runs on the rules alone.</li>
 </ul>
 <p>
 The order matters. The model can help us catch a scam the rules missed, but it can never make the platform
@@ -803,30 +803,33 @@ report is rejected. We are noting that here rather than leaving it for someone t
 <!-- ================================================================ -->
 <h2 id="deploy"><span class="no">12.</span>Deployment</h2>
 <p>
-While developing we use SQLite, so there is nothing to install and set up first: clone the repository, install,
-migrate, run. In production the same code runs against PostgreSQL in containers:
+The platform runs on Cloudflare. A single Worker serves both the web app and the API, the data lives in a
+D1 database, and the optional second opinion runs on Workers AI. There is no server of our own to keep
+patched, and development uses the same SQLite engine as production, so there is nothing to install first:
+clone the repository, install, create the local database, run.
 </p>
 <figure class="diagram">
 <pre class="mermaid">
 flowchart LR
-    U["Browser"] -->|":8080"| NX
-    subgraph Stack["docker compose"]
-        NX["nginx<br/>serves the SPA<br/>proxies /api"]
-        BE["backend<br/>migrate → seed → serve"]
-        PG[("PostgreSQL<br/>named volume")]
-        NX -->|"/api → :3000"| BE
-        BE --> PG
+    U["Browser · mobile app"] -->|"HTTPS"| W
+    subgraph CF["Cloudflare"]
+        W["Worker<br/>web app files<br/>/api routes"]
+        D1[("D1<br/>SQLite")]
+        AI(["Workers AI<br/>Gemma 4"])
+        W --> D1
+        W -. "second opinion" .-> AI
     end
 </pre>
-<figcaption>Figure 7c. Production stack. nginx falls back to <code>index.html</code> so client-side routes such as <code>/admin</code> survive a page reload, and resolves the backend per request so it boots even while the API is still starting.</figcaption>
+<figcaption>Figure 7c. Production deployment. Requests under <code>/api</code> reach the Worker's code; every other path is a file from the web app, or <code>index.html</code> so that client-side routes such as <code>/admin</code> survive a page reload. Because the site and the API share one address, the browser makes no cross-origin requests.</figcaption>
 </figure>
 <p>
-Two details are worth writing down, because we found both the hard way, by running the stack rather than
-reading about it:
+Three details are worth writing down, because we found them by running the deployed system rather than
+by reading about it:
 </p>
 <ul>
-  <li><strong>The database is updated before anyone can reach it.</strong> The container runs <code>prisma migrate deploy</code> and only then starts the server, so nobody can hit the API while the tables it needs are still missing. Running it twice does no harm, so restarting is safe.</li>
-  <li><strong>Two schema files, one of them in charge.</strong> Prisma will not let you choose the database type with a setting, so using SQLite while developing and PostgreSQL in production means keeping a separate schema file for each. The development one is the one we edit; the production one has to be updated to match by hand. That is a small ongoing chore, and we would rather write it down than let the next person trip over it.</li>
+  <li><strong>The language model had to be told not to think.</strong> Gemma 4 reasons before it answers by default. On our prompts it spent its whole answer budget reasoning, returned nothing, and took 7 to 9 seconds doing so. With reasoning turned off it answers in about 2 seconds and classified all of our test messages correctly. No unit test would have caught this, because the tests use a stand-in for the model.</li>
+  <li><strong>Test versions do not get their own web address.</strong> Cloudflare can give every uploaded version a preview address, but every version would share the one production database, so a preview could write real reports. We turned preview addresses off.</li>
+  <li><strong>Loading the sample data wipes the database.</strong> The seed script empties every table before inserting the sample articles, quiz and reports. We ran it once on the empty production database, and it must not be run again now that real reports can arrive.</li>
 </ul>
 
 <!-- ================================================================ -->
@@ -862,12 +865,12 @@ is that the implementation itself is tested, below.
 <h3>13.2 Implementation correctness (achieved)</h3>
 <p>
 Every engine, endpoint and screen has tests that run whenever the code changes. There are
-<strong>151 of them</strong> across the three parts of the project, and all pass:
+<strong>152 of them</strong> across the three parts of the project, and all pass:
 </p>
 <table>
   <thead><tr><th>Tier</th><th>Tests</th><th>What they pin down</th></tr></thead>
   <tbody>
-    <tr><td>Backend (vitest)</td><td>85</td><td>URL heuristics and scoring bands, message rules, sender-aware scoring and the spoofing exception, social impersonation, phone/URL normalization, the blocklist delta feed, the bounded LLM layer, and the moderation API</td></tr>
+    <tr><td>Backend (vitest)</td><td>86</td><td>URL heuristics and scoring bands, message rules, sender-aware scoring and the spoofing exception, social impersonation, phone/URL normalization, the blocklist delta feed, the bounded LLM layer, and the moderation API</td></tr>
     <tr><td>Web (vitest + testing-library)</td><td>52</td><td>API client error and network handling, Arabic/English dictionary parity, verdict rendering and score clamping, the URL-checker flow, and the moderation console including token handling</td></tr>
     <tr><td>Mobile (flutter test)</td><td>14</td><td>Screens, models, the blocklist contract, and the protection tab in both its supported and unsupported-platform states</td></tr>
   </tbody>
@@ -877,10 +880,9 @@ Every engine, endpoint and screen has tests that run whenever the code changes. 
 The moderation path is tested the whole way through, not just piece by piece. One test submits a report,
 checks it cannot be found in public search, tries to approve it without a token and confirms that fails with
 a <code>401</code> and changes nothing, approves it properly, and only then checks that it shows up in both
-the search results and the phone blocklist. We also ran the real production stack in containers against
-PostgreSQL, which turned up three problems no unit test would have found: a missing system library, a file
-permission error under the container's restricted user, and a proxy that looked up the backend address once
-at start-up and then never again.
+the search results and the phone blocklist. The backend tests run inside the same runtime Cloudflare uses in
+production, against a local D1 database built from the same schema and sample data, so they exercise the
+real database queries rather than a stand-in.
 </p>
 
 <!-- ================================================================ -->
@@ -905,7 +907,7 @@ gantt
     Scam corpus and accuracy evaluation :active, a6, after a5, 14d
     Thesis chapters                     :a7, after a6, 14d
 </pre>
-<figcaption>Figure 8. Implementation status. Milestones 1 to 5 are complete: all six platform functions, the Android real-time protection layer, report moderation, the containerized PostgreSQL deployment, and 151 automated tests. What remains is the labeled scam corpus and the accuracy evaluation of §13.1, plus the written thesis chapters.</figcaption>
+<figcaption>Figure 8. Implementation status. Milestones 1 to 5 are complete: all six platform functions, the Android real-time protection layer, report moderation, the deployment on Cloudflare, and 152 automated tests. What remains is the labeled scam corpus and the accuracy evaluation of §13.1, plus the written thesis chapters.</figcaption>
 </figure>
 <table>
   <thead><tr><th>Milestone</th><th>Scope</th></tr></thead>
@@ -914,7 +916,7 @@ gantt
     <tr><td>2</td><td>URL checker and message analyzer with tests</td></tr>
     <tr><td>3</td><td>Reports API and the full web frontend</td></tr>
     <tr><td>4</td><td>Flutter app and Android real-time protection</td></tr>
-    <tr><td>5</td><td>Moderation, Docker + PostgreSQL deployment, test coverage across all tiers</td></tr>
+    <tr><td>5</td><td>Moderation, deployment on Cloudflare, test coverage across all tiers</td></tr>
     <tr><td>6</td><td>Scam corpus, accuracy evaluation (§13.1), thesis chapters</td></tr>
     <tr><td>Future</td><td>ML classifier trained on collected reports, browser extension, Safe Browsing API, iOS CallKit blocklist extension (§8.1)</td></tr>
   </tbody>
