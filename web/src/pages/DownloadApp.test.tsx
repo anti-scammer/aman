@@ -38,11 +38,10 @@ describe('DownloadApp', () => {
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
-  it('always shows the install steps and the iPhone note', async () => {
+  it('always shows the install steps', async () => {
     vi.spyOn(client, 'getAndroidApp').mockResolvedValue(null)
     renderWithProviders(<DownloadApp />)
 
     expect(await screen.findByText(t('appStep3'))).toBeInTheDocument()
-    expect(screen.getByText(t('appIosText'))).toBeInTheDocument()
   })
 })

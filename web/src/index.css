@@ -2925,13 +2925,11 @@ fieldset.field legend {
   text-align: left;
 }
 
-.app-install,
-.app-ios {
+.app-install {
   margin-bottom: 1.25rem;
 }
 
-.app-install h2,
-.app-ios h2 {
+.app-install h2 {
   margin-top: 0;
   font-size: 1.125rem;
 }

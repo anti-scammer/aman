@@ -273,9 +273,6 @@ const ar = {
   appStep4: 'افتح أمان، ثم فعّل الحماية الفورية من تبويب «الحماية».',
   appPlayProtect:
     'التطبيق غير منشور على متجر Google Play، لذلك قد يعرض أندرويد تحذيرًا عند تثبيته. حمّله من هذه الصفحة فقط، لا من رابط وصلك في رسالة.',
-  appIosTitle: 'هل لديك آيفون؟',
-  appIosText:
-    'لا يوجد تطبيق لآيفون: نظام iOS لا يسمح لأي تطبيق بفحص المكالمات والرسائل بهذه الطريقة. كل أدوات الفحص متاحة لك على هذا الموقع.',
   appHomeCta: 'تطبيق أندرويد يفحص المكالمات والرسائل الواردة على جهازك',
 
   // Scam categories
@@ -543,9 +540,6 @@ const en: Strings = {
   appStep4: 'Open Aman and turn on real-time protection from the Protection tab.',
   appPlayProtect:
     'The app is not on Google Play, so Android may show a warning when you install it. Only download it from this page, never from a link someone sent you.',
-  appIosTitle: 'Have an iPhone?',
-  appIosText:
-    'There is no iPhone app: iOS does not let any app screen calls and messages this way. Every checker is available to you on this website.',
   appHomeCta: 'An Android app that screens incoming calls and messages on your phone',
 
   catPRIZE_SCAM: 'Prize scam',

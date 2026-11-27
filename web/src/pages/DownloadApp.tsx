@@ -89,11 +89,6 @@ export function DownloadApp() {
           {t('appPlayProtect')}
         </p>
       </section>
-
-      <section className="card app-ios">
-        <h2>{t('appIosTitle')}</h2>
-        <p>{t('appIosText')}</p>
-      </section>
     </div>
   )
 }
