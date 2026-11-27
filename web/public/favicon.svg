@@ -1,9 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64" role="img" aria-label="Aman">
   <title>Aman</title>
-  <path d="M32 3.5 L57.5 12 V31.5 C57.5 46.8 47.2 57.4 32 61.5 C16.8 57.4 6.5 46.8 6.5 31.5 V12 Z"
-        fill="#12602f"/>
-  <path d="M30 54 C26.5 43 27.5 31 35 20" stroke="#f2fbf5" stroke-width="4.6"
-        fill="none" stroke-linecap="round"/>
-  <path d="M29 45 C19 45.5 13 39.5 12 30 C22 30 28 35.5 29 45 Z" fill="#f2fbf5"/>
-  <path d="M31 44 C40.5 42 45.5 35.5 45 26 C35.5 28.5 31 34.5 31 44 Z" fill="#8ed3a8"/>
+  <path d="M32 3.5 L57.5 12 V31.5 C57.5 46.8 47.2 57.4 32 61.5 C16.8 57.4 6.5 46.8 6.5 31.5 V12 Z" fill="#12602f"/>
+  <path d="M28.3 33.9 A9 9 0 1 1 35.7 33.9 L38.6 46 Q38.9 48 36.9 48 H27.1 Q25.1 48 25.4 46 Z" fill="#f2fbf5"/>
 </svg>

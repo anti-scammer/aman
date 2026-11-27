@@ -21,7 +21,7 @@ import { useI18n } from '../i18n/LanguageContext'
 import type { StringKey } from '../i18n/strings'
 
 /**
- * Brand mark: a shield holding an olive sprig.
+ * Brand mark: a shield with a keyhole.
  * Source of truth is assets/logo/aman-mark.svg; keep the two in step.
  */
 export function ShieldLogo({ className = 'logo-mark' }: { className?: string }) {
@@ -37,19 +37,10 @@ export function ShieldLogo({ className = 'logo-mark' }: { className?: string }) 
         d="M32 3.5 L57.5 12 V31.5 C57.5 46.8 47.2 57.4 32 61.5 C16.8 57.4 6.5 46.8 6.5 31.5 V12 Z"
         fill="url(#aman-shield)"
       />
-      {/* Olive sprig: stem, two leaf pairs, one fruit */}
       <path
-        d="M28.8 52.5 C26.2 43 27 32.6 33.4 23.4"
-        stroke="#f2fbf5"
-        strokeWidth="3.2"
-        fill="none"
-        strokeLinecap="round"
+        d="M28.8 33.3 A8 8 0 1 1 35.2 33.3 L37.6 44.4 Q37.9 46 36.3 46 H27.7 Q26.1 46 26.4 44.4 Z"
+        fill="#f2fbf5"
       />
-      <path d="M28.4 46.6 C20.8 47 15.6 42.6 14.3 34.8 C22.1 34.6 27.4 39 28.4 46.6 Z" fill="#8ed3a8" />
-      <path d="M30.2 35.2 C23.6 34.2 19.6 29.4 19.6 22.6 C26.3 23.8 30.1 28.5 30.2 35.2 Z" fill="#8ed3a8" />
-      <path d="M30 46.8 C37.4 45.4 41.8 40.2 41.8 32.8 C34.7 34.6 30.4 39.5 30 46.8 Z" fill="#d3edde" />
-      <path d="M32.1 34.6 C38.5 32.6 42 27.2 41.4 20.4 C35.1 22.8 31.9 27.9 32.1 34.6 Z" fill="#d3edde" />
-      <circle cx="34.6" cy="19.4" r="3.4" fill="#f4c95d" />
     </svg>
   )
 }

@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 
-/// The Aman brand mark: a shield holding an olive sprig.
+/// The Aman brand mark: a shield with a keyhole.
 ///
 /// Source of truth is `assets/logo/aman-mark.svg`, shared with the web app and
 /// the design files in the repository root. Use [AmanLogo] anywhere the product

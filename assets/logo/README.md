@@ -1,7 +1,9 @@
 # Aman logo
 
-A shield holding an olive sprig. The shield is the protection the platform
-offers; the olive is Palestinian. The gold dot is the fruit.
+A shield with a keyhole cut into it. The shield is the protection the
+platform offers; the keyhole stands for keeping fraudsters out.
+The keyhole is one closed outline, so it also works as a cut-out in the
+one-colour version.
 
 ## Files
 
@@ -9,8 +11,8 @@ offers; the olive is Palestinian. The gold dot is the fruit.
 |---|---|
 | `aman-mark.svg` | The mark on its own, full colour. Default choice at 32px and above. |
 | `aman-mark-on-dark.svg` | Same mark inverted for dark backgrounds, where the green shield disappears. |
-| `aman-mark-small.svg` | Simplified silhouette for 16 to 24px. Fewer, fatter shapes so the leaves survive. Also the favicon. |
-| `aman-mark-mono.svg` | One colour, driven by `currentColor`. For printing, stamps, and anywhere colour is not available. |
+| `aman-mark-small.svg` | Flat shield and a larger keyhole for 16 to 24px, so the neck stays open. Also the favicon. |
+| `aman-mark-mono.svg` | One colour, driven by `currentColor`, with the keyhole cut out. For printing, stamps, and anywhere colour is not available. |
 | `aman-lockup-ar.svg` | Mark plus أمان. Mark sits on the right, since Arabic reads right to left. |
 | `aman-lockup-en.svg` | Mark plus Aman, mark on the left. |
 
@@ -20,10 +22,8 @@ offers; the olive is Palestinian. The gold dot is the fruit.
 |---|---|
 | Shield, light end | `#2a8a51` |
 | Shield, dark end | `#0d4526` |
-| Leaves, near side | `#8ed3a8` |
-| Leaves, far side | `#d3edde` |
-| Stem and knockout | `#f2fbf5` |
-| Fruit | `#f4c95d` |
+| Flat shield (small mark) | `#12602f` |
+| Keyhole and knockout | `#f2fbf5` |
 
 ## The wordmarks are outlines, not text
 
