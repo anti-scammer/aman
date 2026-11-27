@@ -12,14 +12,14 @@
   "preview_urls": false,
 
   // The React app is built into ../web/dist and served from the same origin,
-  // so the SPA calls /api without CORS. Requests under /api reach the Worker
-  // first; every other path is a static file, or index.html so that React
-  // Router owns client-side routes such as /admin.
+  // so the SPA calls /api without CORS. Requests under /api and /download
+  // reach the Worker first; every other path is a static file, or index.html
+  // so that React Router owns client-side routes such as /admin.
   "assets": {
     "directory": "../web/dist",
     "binding": "ASSETS",
     "not_found_handling": "single-page-application",
-    "run_worker_first": ["/api/*"]
+    "run_worker_first": ["/api/*", "/download/*"]
   },
 
   "d1_databases": [
@@ -30,6 +30,10 @@
       "migrations_dir": "migrations"
     }
   ],
+
+  // Large downloads: the Android APK is over the 25 MiB static-asset limit.
+  // See src/routes/downloads.ts.
+  "r2_buckets": [{ "binding": "DOWNLOADS", "bucket_name": "aman-downloads" }],
 
   // LLM second opinion for the message analyzer (src/services/llmAnalyzer.ts).
   // Workers AI always runs remotely, even under `wrangler dev`.

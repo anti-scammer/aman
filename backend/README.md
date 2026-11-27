@@ -50,6 +50,7 @@ secret is set with `wrangler secret put ADMIN_TOKEN` in production and in
 | `DB` | D1 binding | The `aman` database |
 | `AI` | Workers AI binding | Runs the LLM second opinion |
 | `ASSETS` | Static assets | The built web app |
+| `DOWNLOADS` | R2 bucket | `aman-downloads`, holding the Android APK |
 | `ADMIN_TOKEN` | Secret | Shared secret for `/api/admin/*`. Unset or under 16 characters, moderation answers 503 |
 | `LLM_ENABLED` | Variable | `"true"` or `"false"` |
 | `LLM_MODEL` | Variable | Workers AI model id, `@cf/google/gemma-4-26b-a4b-it` by default |
@@ -160,6 +161,19 @@ mobile app syncs for offline call and SMS screening.
 - `GET /articles/:slug` — full article with markdown `bodyAr` / `bodyEn`.
 - `GET /quiz` — bilingual quiz questions with options, correct answer and
   explanations.
+
+### Android app
+
+The APK is about 55 MB, over the 25 MiB limit for a static asset, so it lives
+in the `aman-downloads` R2 bucket. Each release uploads
+`android/aman-<version>.apk` and then rewrites `android/latest.json` to point
+at it; older APKs stay in the bucket, so rolling back is an edit to that file.
+
+- `GET /app/android`: `{ version, size, sha256, publishedAt, url }` for the
+  latest build, or `404 APP_NOT_AVAILABLE` before the first release.
+- `GET /download/aman.apk` (outside `/api`): the file, as an attachment named
+  `aman-<version>.apk`. Supports `Range`, so a phone can resume a dropped
+  download, and `HEAD`.
 
 ### Misc
 

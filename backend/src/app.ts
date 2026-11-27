@@ -6,6 +6,7 @@ import adminRouter from './routes/admin';
 import blocklistRouter from './routes/blocklist';
 import checkRouter from './routes/check';
 import { articlesRouter, quizRouter } from './routes/content';
+import { appInfoRouter, downloadRouter } from './routes/downloads';
 import flaggedUrlsRouter from './routes/flaggedUrls';
 import reportsRouter from './routes/reports';
 
@@ -32,8 +33,14 @@ export function createApp() {
   api.route('/articles', articlesRouter);
   api.route('/quiz', quizRouter);
   api.route('/admin', adminRouter); // token-guarded moderation (§4.5)
+  api.route('/app', appInfoRouter); // GET /app/android: the latest APK
 
   api.notFound(notFoundHandler);
   api.onError(errorHandler);
-  return api;
+
+  // Outside /api because it is a file for the browser to save, not JSON.
+  const root = new Hono();
+  root.route('/', api);
+  root.route('/download', downloadRouter);
+  return root;
 }
