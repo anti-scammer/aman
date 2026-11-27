@@ -159,6 +159,18 @@ Release APKs are published on the website at
 the APK in `.github/workflows/release.yml`, stamps it with that version, and
 uploads it there; the page shows the version, size and SHA-256.
 
+### Signing
+
+Release builds are signed with the key described by `android/key.properties`
+(gitignored; the format is in `android/app/build.gradle.kts`). Every published
+APK must use that same key, because Android refuses to install an update signed
+with a different one. Without the file, release builds fall back to the debug
+key, which is fine only for testing on your own phone.
+
+The release workflow takes the key from two repository secrets,
+`ANDROID_KEYSTORE_BASE64` and `ANDROID_KEYSTORE_PASSWORD`, and refuses to publish
+a tagged release without them.
+
 ## API base URL
 
 The client (`lib/api/api_client.dart`) picks its base URL automatically:

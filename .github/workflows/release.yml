@@ -51,17 +51,47 @@ jobs:
           npm run build
           (cd dist && zip -qr "$GITHUB_WORKSPACE/aman-web-${{ steps.v.outputs.tag }}.zip" .)
 
+      # Every published APK must be signed with the one release key, or
+      # Android refuses to install it over the previous version. A tagged
+      # release without the key fails here instead of shipping a debug-signed
+      # APK that people could not update.
+      #   ANDROID_KEYSTORE_BASE64    base64 of the .jks file
+      #   ANDROID_KEYSTORE_PASSWORD  its store and key password (alias "aman")
+      - name: Install the release signing key
+        working-directory: mobile/android
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+        run: |
+          if [ -z "$KEYSTORE_BASE64" ] || [ -z "$KEYSTORE_PASSWORD" ]; then
+            if [ -n "${{ steps.v.outputs.version }}" ]; then
+              echo "::error::ANDROID_KEYSTORE_BASE64 and ANDROID_KEYSTORE_PASSWORD are required to publish a release"
+              exit 1
+            fi
+            echo "No signing key: this manual build is signed with the debug key."
+            exit 0
+          fi
+          echo "$KEYSTORE_BASE64" | base64 --decode > "$RUNNER_TEMP/aman-release.jks"
+          {
+            echo "storeFile=$RUNNER_TEMP/aman-release.jks"
+            echo "storePassword=$KEYSTORE_PASSWORD"
+            echo "keyAlias=aman"
+            echo "keyPassword=$KEYSTORE_PASSWORD"
+          } > key.properties
+
       - name: Build the Android app
         working-directory: mobile
         run: |
           flutter pub get
-          # The tag names the version people see, and the run number is the
-          # version code, which must grow for Android to install one release
-          # over the last.
+          # The tag names the version people see. The version code, which must
+          # grow for Android to install one release over the last, is derived
+          # from it (1.2.3 -> 10203), so a build made on a laptop and one made
+          # here agree on it.
           if [ -n "${{ steps.v.outputs.version }}" ]; then
+            IFS=. read -r MAJOR MINOR PATCH <<< "${{ steps.v.outputs.version }}"
             flutter build apk --release \
               --build-name="${{ steps.v.outputs.version }}" \
-              --build-number="${{ github.run_number }}"
+              --build-number="$(( MAJOR * 10000 + MINOR * 100 + PATCH ))"
           else
             flutter build apk --release
           fi

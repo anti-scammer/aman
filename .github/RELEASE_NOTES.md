@@ -26,9 +26,9 @@ quiz, and on-device call and SMS screening on Android with a warning overlay.
 | `aman-<tag>.apk` | Android app |
 | `aman-web-<tag>.zip` | Built web app, static files to serve behind any web server |
 
-The APK is signed with debug keys, which is the Flutter default and is
-untouched here. It installs and runs, but it is not suitable for the Play
-Store without a real signing key.
+The APK is signed with the project's release key, so each new version
+installs over the previous one. It is also downloadable from
+<https://aman.khudair.workers.dev/app>.
 
 ## Verified
 
