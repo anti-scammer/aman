@@ -81,7 +81,10 @@ jobs:
           channel: master
           cache: true
       - run: flutter pub get
+      # Infos stay visible but do not fail the job: the master channel
+      # deprecates APIs (material.dart in 3.47) before stable has a
+      # replacement. Warnings and errors still fail it.
       - name: Analyze
-        run: flutter analyze
+        run: flutter analyze --no-fatal-infos
       - name: Test
         run: flutter test
