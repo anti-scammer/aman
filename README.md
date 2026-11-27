@@ -82,7 +82,10 @@ docs/      how-it-works explainer, screenshots
 
 The app runs on Cloudflare at <https://aman.khudair.workers.dev>. One Worker
 serves the web app and the API at `/api`, on a D1 database. The moderation
-console is at `/admin`.
+console is at `/admin`, and the Android app is downloadable from `/app`.
+
+To publish a new Android build, push a version tag such as `v1.0.1`. The
+release workflow builds the APK with that version and puts it on `/app`.
 
 The showcase page in `docs/demo/` is at <https://aman-demo.khudair.workers.dev>,
 served as static files by its own Worker. Deploy it with `npx wrangler deploy`

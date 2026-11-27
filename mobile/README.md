@@ -152,6 +152,13 @@ flutter analyze
 flutter test
 ```
 
+## Downloading the app
+
+Release APKs are published on the website at
+<https://aman.khudair.workers.dev/app>. Pushing a version tag (`v1.0.1`) builds
+the APK in `.github/workflows/release.yml`, stamps it with that version, and
+uploads it there; the page shows the version, size and SHA-256.
+
 ## API base URL
 
 The client (`lib/api/api_client.dart`) picks its base URL automatically:
