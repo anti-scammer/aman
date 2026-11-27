@@ -37,7 +37,12 @@ jobs:
 
       - name: Name the version
         id: v
-        run: echo "tag=${GITHUB_REF_NAME:-manual}" >> "$GITHUB_OUTPUT"
+        run: |
+          echo "tag=${GITHUB_REF_NAME:-manual}" >> "$GITHUB_OUTPUT"
+          # v1.0.1 -> 1.0.1, for the app's own version name.
+          if [[ "$GITHUB_REF" == refs/tags/v* ]]; then
+            echo "version=${GITHUB_REF_NAME#v}" >> "$GITHUB_OUTPUT"
+          fi
 
       - name: Build the web app
         working-directory: web
@@ -50,7 +55,16 @@ jobs:
         working-directory: mobile
         run: |
           flutter pub get
-          flutter build apk --release
+          # The tag names the version people see, and the run number is the
+          # version code, which must grow for Android to install one release
+          # over the last.
+          if [ -n "${{ steps.v.outputs.version }}" ]; then
+            flutter build apk --release \
+              --build-name="${{ steps.v.outputs.version }}" \
+              --build-number="${{ github.run_number }}"
+          else
+            flutter build apk --release
+          fi
           cp build/app/outputs/flutter-apk/app-release.apk \
             "$GITHUB_WORKSPACE/aman-${{ steps.v.outputs.tag }}.apk"
 
@@ -63,3 +77,37 @@ jobs:
             --notes-file .github/RELEASE_NOTES.md \
             --verify-tag \
             aman-web-*.zip aman-*.apk
+
+      # The website offers the APK at /download/aman.apk (backend/src/routes/
+      # downloads.ts). The versioned file goes up first and latest.json is
+      # rewritten last, so the site never points at a half-uploaded APK.
+      # Needs the CLOUDFLARE_API_TOKEN secret with R2 write access; see
+      # deploy.yml for the full permission list.
+      - name: Publish the APK to the website
+        if: steps.v.outputs.version != ''
+        working-directory: backend
+        env:
+          CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+          VERSION: ${{ steps.v.outputs.version }}
+        run: |
+          npm ci
+          APK="$GITHUB_WORKSPACE/aman-${{ steps.v.outputs.tag }}.apk"
+          KEY="android/aman-$VERSION.apk"
+          npx wrangler r2 object put "aman-downloads/$KEY" --remote \
+            --file "$APK" \
+            --content-type application/vnd.android.package-archive
+          node -e '
+            const fs = require("fs"), crypto = require("crypto");
+            const apk = fs.readFileSync(process.argv[1]);
+            fs.writeFileSync("latest.json", JSON.stringify({
+              version: process.env.VERSION,
+              key: process.argv[2],
+              size: apk.length,
+              sha256: crypto.createHash("sha256").update(apk).digest("hex"),
+              publishedAt: new Date().toISOString(),
+            }));
+          ' "$APK" "$KEY"
+          npx wrangler r2 object put aman-downloads/android/latest.json --remote \
+            --file latest.json \
+            --content-type application/json \
+            --cache-control "no-cache"

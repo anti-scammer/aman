@@ -5,6 +5,7 @@
 # in backend/wrangler.jsonc:
 #   Account > Workers Scripts > Edit
 #   Account > D1 > Edit
+#   Account > Workers R2 Storage > Edit   (release.yml uploads the APK)
 #   Account > Account Settings > Read
 #
 # The backend tests run again here rather than waiting on the CI workflow,
