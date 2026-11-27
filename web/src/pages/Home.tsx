@@ -11,6 +11,8 @@ import {
   Phone,
   ShieldCheck,
   Users,
+  Download,
+  Smartphone,
 } from 'lucide-react'
 import { getFlaggedUrls, getReportsStats } from '../api/client'
 import { VerdictBadge } from '../components/VerdictCard'
@@ -224,6 +226,19 @@ export function Home() {
 
       <section className="container">
         <StatsStrip />
+      </section>
+
+      <section className="container">
+        <div className="card quiz-cta-card app-home-cta">
+          <span className="quiz-cta-text">
+            <Smartphone size={22} aria-hidden="true" />
+            {t('appHomeCta')}
+          </span>
+          <Link to="/app" className="btn btn-primary">
+            <Download size={16} aria-hidden="true" />
+            {t('appDownload')}
+          </Link>
+        </div>
       </section>
 
       <section className="container section">

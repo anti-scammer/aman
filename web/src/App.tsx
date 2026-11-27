@@ -8,6 +8,7 @@ import { FlaggedLinks } from './pages/FlaggedLinks'
 import { Home } from './pages/Home'
 import { MessageAnalyzer } from './pages/MessageAnalyzer'
 import { QuizPage } from './pages/QuizPage'
+import { DownloadApp } from './pages/DownloadApp'
 import { SearchReports } from './pages/SearchReports'
 import { SenderChecker } from './pages/SenderChecker'
 import { SocialChecker } from './pages/SocialChecker'
@@ -31,6 +32,7 @@ export default function App() {
             <Route path="/awareness" element={<Awareness />} />
             <Route path="/awareness/:slug" element={<ArticlePage />} />
             <Route path="/quiz" element={<QuizPage />} />
+            <Route path="/app" element={<DownloadApp />} />
             {/* Moderator-only; intentionally absent from the site navigation. */}
             <Route path="/admin" element={<Admin />} />
             <Route path="*" element={<Navigate to="/" replace />} />

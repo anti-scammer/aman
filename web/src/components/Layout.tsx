@@ -14,6 +14,7 @@ import {
   Phone,
   Search,
   ShieldAlert,
+  Smartphone,
   X,
 } from 'lucide-react'
 import { useI18n } from '../i18n/LanguageContext'
@@ -71,6 +72,7 @@ const OTHER_ITEMS: NavItem[] = [
   { to: '/reports', label: 'navSearchReports', icon: Search },
   { to: '/awareness', label: 'navAwareness', icon: BookOpen },
   { to: '/quiz', label: 'navQuiz', icon: ListChecks },
+  { to: '/app', label: 'navApp', icon: Smartphone },
 ]
 
 function CheckDropdown() {

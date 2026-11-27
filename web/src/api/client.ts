@@ -356,6 +356,33 @@ export function getArticle(slug: string): Promise<Article> {
   return request<Article>(`/articles/${encodeURIComponent(slug)}`)
 }
 
+/** The latest Android build published to the site. */
+export interface AndroidApp {
+  version: string
+  /** Bytes. */
+  size: number
+  sha256: string
+  publishedAt: string
+  /** Absolute URL of the APK. */
+  url: string
+}
+
+/**
+ * Details of the downloadable Android app, or null before the first build is
+ * published. The API returns a path relative to its own origin; it is made
+ * absolute here so the link works when the API lives elsewhere.
+ */
+export async function getAndroidApp(): Promise<AndroidApp | null> {
+  try {
+    const app = await request<AndroidApp>('/app/android')
+    const apiOrigin = new URL(API_BASE_URL, window.location.href)
+    return { ...app, url: new URL(app.url, apiOrigin).toString() }
+  } catch (err) {
+    if (err instanceof ApiError && err.code === 'APP_NOT_AVAILABLE') return null
+    throw err
+  }
+}
+
 export function getQuiz(): Promise<QuizQuestion[]> {
   return request<QuizQuestion[]>('/quiz')
 }

@@ -20,6 +20,7 @@ const ar = {
   navFlagged: 'روابط مشبوهة',
   navAwareness: 'التوعية',
   navQuiz: 'اختبر نفسك',
+  navApp: 'تطبيق أندرويد',
   langToggle: 'English',
   menuOpen: 'فتح القائمة',
   menuClose: 'إغلاق القائمة',
@@ -251,6 +252,32 @@ const ar = {
   adminAnonymous: 'مجهول',
   adminNormalized: 'القيمة بعد التوحيد',
 
+  // Android app download
+  appTitle: 'حمّل تطبيق أمان لأندرويد',
+  appDesc:
+    'كل أدوات الفحص في الموقع، ومعها حماية لا يقدمها الموقع: يفحص التطبيق المكالمات والرسائل الواردة على جهازك وينبّهك إذا كان الرقم مُبلَّغًا عنه، دون أن يرسل أي رقم أو رسالة إلى أي مكان.',
+  appDownload: 'تحميل التطبيق',
+  appVersion: 'الإصدار',
+  appSize: 'الحجم',
+  appPublished: 'تاريخ النشر',
+  appMegabytes: 'ميغابايت',
+  appNotPublished: 'لم يُنشر تطبيق أندرويد بعد. عُد إلى هذه الصفحة قريبًا.',
+  appChecksumTitle: 'التحقق من الملف (SHA-256)',
+  appChecksumHint:
+    'إن أردت التأكد أن الملف الذي حمّلته هو نفسه الذي نشرناه، قارن بصمته بهذه القيمة.',
+  appInstallTitle: 'طريقة التثبيت',
+  appStep1: 'اضغط «تحميل التطبيق» من هاتفك وانتظر حتى يكتمل التحميل.',
+  appStep2: 'افتح الملف من الإشعارات أو من مجلد التنزيلات.',
+  appStep3:
+    'إذا طلب منك أندرويد ذلك، اسمح للمتصفح بتثبيت التطبيقات من هذا المصدر، ثم عُد واضغط «تثبيت».',
+  appStep4: 'افتح أمان، ثم فعّل الحماية الفورية من تبويب «الحماية».',
+  appPlayProtect:
+    'التطبيق غير منشور على متجر Google Play، لذلك قد يعرض أندرويد تحذيرًا عند تثبيته. حمّله من هذه الصفحة فقط، لا من رابط وصلك في رسالة.',
+  appIosTitle: 'هل لديك آيفون؟',
+  appIosText:
+    'لا يوجد تطبيق لآيفون: نظام iOS لا يسمح لأي تطبيق بفحص المكالمات والرسائل بهذه الطريقة. كل أدوات الفحص متاحة لك على هذا الموقع.',
+  appHomeCta: 'تطبيق أندرويد يفحص المكالمات والرسائل الواردة على جهازك',
+
   // Scam categories
   catPRIZE_SCAM: 'احتيال الجوائز',
   catDELIVERY_SCAM: 'احتيال التوصيل',
@@ -277,6 +304,7 @@ const en: Strings = {
   navFlagged: 'Flagged Links',
   navAwareness: 'Awareness',
   navQuiz: 'Quiz',
+  navApp: 'Android app',
   langToggle: 'العربية',
   menuOpen: 'Open menu',
   menuClose: 'Close menu',
@@ -494,6 +522,31 @@ const en: Strings = {
   adminReporter: 'Reporter',
   adminAnonymous: 'Anonymous',
   adminNormalized: 'Normalized value',
+
+  appTitle: 'Get the Aman app for Android',
+  appDesc:
+    'Every checker on this site, plus protection the site cannot give you: the app screens incoming calls and messages on your phone and warns you when the number has been reported, without sending any number or message anywhere.',
+  appDownload: 'Download the app',
+  appVersion: 'Version',
+  appSize: 'Size',
+  appPublished: 'Published',
+  appMegabytes: 'MB',
+  appNotPublished: 'The Android app has not been published yet. Check back soon.',
+  appChecksumTitle: 'Verify the file (SHA-256)',
+  appChecksumHint:
+    'To confirm the file you downloaded is the one we published, compare its fingerprint with this value.',
+  appInstallTitle: 'How to install',
+  appStep1: 'Tap “Download the app” on your phone and wait for the download to finish.',
+  appStep2: 'Open the file from the notification or from your Downloads folder.',
+  appStep3:
+    'If Android asks, allow your browser to install apps from this source, then go back and tap “Install”.',
+  appStep4: 'Open Aman and turn on real-time protection from the Protection tab.',
+  appPlayProtect:
+    'The app is not on Google Play, so Android may show a warning when you install it. Only download it from this page, never from a link someone sent you.',
+  appIosTitle: 'Have an iPhone?',
+  appIosText:
+    'There is no iPhone app: iOS does not let any app screen calls and messages this way. Every checker is available to you on this website.',
+  appHomeCta: 'An Android app that screens incoming calls and messages on your phone',
 
   catPRIZE_SCAM: 'Prize scam',
   catDELIVERY_SCAM: 'Delivery scam',

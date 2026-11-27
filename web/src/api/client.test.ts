@@ -2,6 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import {
   ApiError,
   checkUrl,
+  getAndroidApp,
   getAdminReports,
   getAdminStats,
   moderateReport,
@@ -171,5 +172,32 @@ describe('admin endpoints', () => {
     const err = await getAdminStats('tok-0123456789abcdef').catch((e) => e)
     expect(err.code).toBe('ADMIN_DISABLED')
     expect(err.status).toBe(503)
+  })
+})
+
+describe('getAndroidApp', () => {
+  const APP = {
+    version: '1.0.1',
+    size: 58_000_000,
+    sha256: 'a'.repeat(64),
+    publishedAt: '2026-11-27T08:00:00.000Z',
+    url: '/download/aman.apk',
+  }
+
+  it('turns the relative download path into an absolute URL', async () => {
+    stubFetch(APP)
+    const app = await getAndroidApp()
+    expect(app?.version).toBe('1.0.1')
+    expect(app?.url).toBe(new URL('/download/aman.apk', window.location.href).toString())
+  })
+
+  it('returns null before the first build is published', async () => {
+    stubFetch({ error: { code: 'APP_NOT_AVAILABLE', message: 'No Android build' } }, 404)
+    expect(await getAndroidApp()).toBeNull()
+  })
+
+  it('still throws on other failures', async () => {
+    stubFetch({ error: { code: 'INTERNAL_ERROR', message: 'boom' } }, 500)
+    await expect(getAndroidApp()).rejects.toBeInstanceOf(ApiError)
   })
 })
