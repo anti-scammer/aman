@@ -20,6 +20,7 @@
   },
   "include": [
     "src/**/*.ts",
-    "seed/**/*.ts"
+    "seed/**/*.ts",
+    "eval/lib.ts"
   ]
 }

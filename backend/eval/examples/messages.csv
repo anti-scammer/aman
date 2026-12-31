@@ -1,0 +1,5 @@
+id,text,label,category,language,sender,source
+ex-1,"مبروك! ربحت 5000 شيكل من سحب جوال. ادفع رسوم التوصيل هنا: jawwal-prize.win/claim",scam,PRIZE_SCAM,ar,,invented
+ex-2,"Your account will be suspended. Verify your account now at http://bop-verify.top/login",scam,BANK_PHISHING,en,,invented
+ex-3,"مرحبا، موعدنا يوم الأحد الساعة 10 في الجامعة",benign,personal,ar,,invented
+ex-4,"Your parcel arrived at the post office. Please bring your ID to collect it.",benign,delivery,en,,invented

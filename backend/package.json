@@ -11,6 +11,7 @@
     "types": "wrangler types --env-file .dev.vars.example",
     "typecheck": "npm run types -- --check && tsc",
     "test": "vitest run",
+    "eval": "tsx eval/run.ts",
     "db:migrate:local": "wrangler d1 migrations apply DB --local",
     "db:migrate:remote": "wrangler d1 migrations apply DB --remote",
     "db:seed:local": "tsx scripts/seed-sql.ts .wrangler/seed.sql && wrangler d1 execute DB --local --file .wrangler/seed.sql",
