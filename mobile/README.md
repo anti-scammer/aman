@@ -40,8 +40,9 @@ Architecture:
     "allow"; a blocklist hit triggers the warning overlay.
   - `SmsReceiver` — assembles multipart SMS and runs a two-tier check:
     native-lite (blocklist match + small hardcoded ar/en scam-keyword list)
-    always, and a full backend analysis via the MethodChannel when the engine
-    is running. *Deliberate tradeoff:* no headless background Dart isolate —
+    always. Only a message that check finds suspicious goes on to the full
+    backend analysis via the MethodChannel, when the engine is running, with
+    numbers of four or more digits masked. *Deliberate tradeoff:* no headless background Dart isolate —
     when the app is dead, the native check + heads-up notification covers it.
   - `ScamOverlayService` — red RTL-aware warning card via
     `WindowManager`/`TYPE_APPLICATION_OVERLAY` (number, report count,

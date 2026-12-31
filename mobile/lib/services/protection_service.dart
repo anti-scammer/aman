@@ -33,11 +33,25 @@ class BlocklistInfo {
 /// SmsReceiver + ScamOverlayService) does the heavy lifting; everything the
 /// blocklist matches against stays on the device.
 ///
-/// Native → Dart: when the Flutter engine is alive, `SmsReceiver` forwards
-/// incoming SMS as `onSuspiciousSms`; we run the full backend analysis
+/// Native → Dart: when the Flutter engine is alive, `SmsReceiver` forwards an
+/// SMS its own check found suspicious as `onSuspiciousSms`. We mask the
+/// numbers in it (see [maskNumbers]), run the full backend analysis
 /// (POST /analyze-message) and ask native to show the warning overlay if the
-/// verdict is not safe. When the engine is dead the native blocklist+keyword
-/// "lite" check covers it (documented tradeoff: no headless background Dart).
+/// verdict is not safe. All other messages stay on the phone. When the engine
+/// is dead the native blocklist+keyword "lite" check covers it (documented
+/// tradeoff: no headless background Dart).
+
+/// Replaces every number of four or more digits outside a link with `****`.
+///
+/// Genuine bank and verification messages also match the native keyword list,
+/// so a code, balance or account number must not travel with the text. Links
+/// are kept whole because the analysis checks them.
+String maskNumbers(String body) => body.replaceAllMapped(
+      RegExp(r'((?:https?://|www\.)\S+)|[0-9٠-٩۰-۹](?:[ \-.,]?[0-9٠-٩۰-۹]){3,}',
+          caseSensitive: false),
+      (m) => m[1] ?? '****',
+    );
+
 class ProtectionService {
   ProtectionService._();
 
@@ -67,11 +81,12 @@ class ProtectionService {
     final map = args is Map ? args : const {};
     final sender = map['sender']?.toString() ?? '';
     final body = map['body']?.toString() ?? '';
+    final alreadyWarned = map['alreadyWarned'] == true;
     final api = _api;
     if (api == null || body.isEmpty) return null;
     try {
       final result =
-          await api.analyzeMessage(body, sender: sender.isEmpty ? null : sender);
+          await api.analyzeMessage(maskNumbers(body), sender: sender.isEmpty ? null : sender);
       if (result.verdict != Verdict.safe) {
         await channel.invokeMethod('showSmsOverlay', {
           'sender': sender,
@@ -81,7 +96,17 @@ class ProtectionService {
         });
       }
     } catch (_) {
-      // Backend unreachable — the native keyword check already warned.
+      // Backend unreachable. Native left the warning to us unless the sender
+      // was on the blocklist, so warn on the strength of its keyword check.
+      if (!alreadyWarned) {
+        await channel.invokeMethod('showSmsOverlay', {
+          'sender': sender,
+          'reports': 0,
+          'category': null,
+          'detail':
+              'نص الرسالة يشبه رسائل الاحتيال المعروفة / Message text matches known scam patterns',
+        });
+      }
     }
     return null;
   }

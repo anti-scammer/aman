@@ -14,9 +14,10 @@ import android.provider.Telephony
  *    message body against a small hardcoded ar/en keyword list mirroring the
  *    backend's strongest rules. A hit shows the warning overlay, or a
  *    heads-up notification when the overlay permission is missing.
- * 2. Full analysis — when the app (Flutter engine) is running, sender + body
- *    are forwarded over the MethodChannel so Dart can call the backend's
- *    POST /analyze-message and show a richer, localized warning.
+ * 2. Full analysis: only for a message that tier 1 found suspicious, and only
+ *    when the app (Flutter engine) is running. Dart masks the numbers in it and
+ *    calls the backend's POST /analyze-message for a richer warning. Every
+ *    other message stays on the phone.
  *
  * Deliberate tradeoff: we do NOT spin up a headless background Dart isolate
  * for SMS received while the app is dead. That would require a custom
@@ -68,12 +69,16 @@ class SmsReceiver : BroadcastReceiver() {
         val entry = BlocklistStore.lookup(context, sender)
         val keywordHit = looksLikeScam(body)
 
+        // Nothing suspicious: the message never leaves the phone.
+        if (entry == null && !keywordHit) return
+
         // Tier 2: hand off to Dart for the full backend analysis when alive.
-        val forwardedToDart = ProtectionBridge.notifySuspiciousSms(sender, body)
+        val forwardedToDart =
+            ProtectionBridge.notifySuspiciousSms(sender, body, alreadyWarned = entry != null)
 
         // Tier 1: native-lite verdict. A blocklisted sender always warns
         // immediately; a keyword-only hit warns natively only when Dart could
-        // not take over (otherwise Dart shows the richer analysis warning).
+        // not take over (otherwise Dart warns, even if the backend is down).
         if (entry != null) {
             ScamOverlayService.show(
                 context,
@@ -82,7 +87,7 @@ class SmsReceiver : BroadcastReceiver() {
                 reports = entry.reports,
                 category = entry.category,
             )
-        } else if (keywordHit && !forwardedToDart) {
+        } else if (!forwardedToDart) {
             ScamOverlayService.show(
                 context,
                 kind = "sms",

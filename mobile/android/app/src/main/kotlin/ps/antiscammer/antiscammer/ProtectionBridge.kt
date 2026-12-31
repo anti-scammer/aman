@@ -18,15 +18,18 @@ object ProtectionBridge {
     private val mainHandler = Handler(Looper.getMainLooper())
 
     /**
-     * Forward a received SMS to Dart ("onSuspiciousSms"). Returns false when
+     * Forward an SMS the native check found suspicious to Dart ("onSuspiciousSms"). Returns false when
      * the Flutter engine is not running, so the caller knows it must rely on
      * the native-only check instead.
      */
-    fun notifySuspiciousSms(sender: String, body: String): Boolean {
+    fun notifySuspiciousSms(sender: String, body: String, alreadyWarned: Boolean): Boolean {
         val ch = channel ?: return false
         mainHandler.post {
             try {
-                ch.invokeMethod("onSuspiciousSms", mapOf("sender" to sender, "body" to body))
+                ch.invokeMethod(
+                    "onSuspiciousSms",
+                    mapOf("sender" to sender, "body" to body, "alreadyWarned" to alreadyWarned),
+                )
             } catch (_: Exception) {
                 // Engine torn down mid-flight — the native check already ran.
             }

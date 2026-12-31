@@ -135,7 +135,7 @@ const Map<String, Map<String, String>> kStrings = {
     // Protection (real-time, Android only)
     'protConsentTitle': 'الحماية الفورية من الاحتيال',
     'protConsentBody':
-        'عند التفعيل يفحص التطبيق رقم كل مكالمة واردة وكل رسالة SMS واردة مقابل قائمة أرقام الاحتيال المحفوظة على جهازك، ويعرض بطاقة تحذير حمراء عند الاشتباه. الفحص يتم بالكامل على جهازك — لا تُرفع مكالماتك أو رسائلك إلى أي خادم، ولا يُحظر أي اتصال؛ القرار يبقى لك دائمًا.',
+        'عند التفعيل يفحص التطبيق رقم كل مكالمة واردة وكل رسالة SMS واردة مقابل قائمة أرقام الاحتيال المحفوظة على جهازك، ويعرض بطاقة تحذير حمراء عند الاشتباه. تُفحص المكالمات على جهازك فقط. إذا بدت رسالة مشبوهة أثناء فتح التطبيق، يُرسل نصها واسم مرسلها إلى خادم أمان وخدمة الذكاء الاصطناعي لتحليلها، بعد إخفاء الأرقام الطويلة منه مثل الرموز والأرصدة، ولا نحفظ النص. لا يُحظر أي اتصال، والقرار يبقى لك دائمًا.',
     'protUnsupportedTitle': 'غير مدعومة على iOS',
     'protUnsupportedBody':
         'لا يسمح نظام iOS للتطبيقات بمراقبة المكالمات أو الرسائل الواردة أو عرض تحذيرات فوق التطبيقات الأخرى، لذلك تتوفر الحماية الفورية على أجهزة أندرويد فقط. يمكنك دائمًا فحص الأرقام والرسائل يدويًا من تبويب «الفحص».',
@@ -292,7 +292,7 @@ const Map<String, Map<String, String>> kStrings = {
     'restartQuiz': 'Restart quiz',
     'protConsentTitle': 'Real-time scam protection',
     'protConsentBody':
-        'When enabled, the app checks the number of every incoming call and SMS against the scam blocklist stored on your device, and shows a red warning card on suspicion. Everything is checked on your device — your calls and messages are never uploaded to any server, and no call is ever blocked; the decision always stays with you.',
+        'When enabled, the app checks the number of every incoming call and SMS against the scam blocklist stored on your device, and shows a red warning card on suspicion. Calls are checked only on your device. If a message looks suspicious while the app is open, its text and sender are sent to the Aman server and its AI service for analysis, with long numbers such as codes and balances hidden first, and we do not store the text. No call is ever blocked, and the decision always stays with you.',
     'protUnsupportedTitle': 'Not supported on iOS',
     'protUnsupportedBody':
         'iOS does not allow apps to monitor incoming calls or SMS, or to draw warnings over other apps, so real-time protection is only available on Android devices. You can always check numbers and messages manually from the "Check" tab.',

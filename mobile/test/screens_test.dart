@@ -619,4 +619,77 @@ void main() {
       debugDefaultTargetPlatformOverride = null;
     }
   });
+
+  group('what leaves the phone from an incoming SMS', () {
+    test('codes, balances and account numbers are masked', () {
+      expect(maskNumbers('رمز التحقق 483920'), 'رمز التحقق ****');
+      expect(maskNumbers('الرمز ٤٨٣٩٢٠'), 'الرمز ****');
+      expect(maskNumbers('Balance 12,450.75 ILS, card 4111 1111 1111 1111'),
+          'Balance **** ILS, card ****');
+    });
+
+    test('links and short numbers are kept for the analysis', () {
+      const text = 'You won 500 ILS http://jawwal-prize.win/claim/123456';
+      expect(maskNumbers(text), text);
+    });
+
+    /// Delivers a native → Dart call and returns the overlay calls it caused.
+    Future<List<MethodCall>> deliver(
+        WidgetTester tester, ApiClient api, Map<String, Object?> args) async {
+      final overlays = <MethodCall>[];
+      final messenger = tester.binding.defaultBinaryMessenger;
+      messenger.setMockMethodCallHandler(ProtectionService.channel, (call) async {
+        if (call.method == 'showSmsOverlay') overlays.add(call);
+        return null;
+      });
+      addTearDown(() =>
+          messenger.setMockMethodCallHandler(ProtectionService.channel, null));
+      ProtectionService.instance.attach(api);
+      await messenger.handlePlatformMessage(
+        ProtectionService.channel.name,
+        const StandardMethodCodec()
+            .encodeMethodCall(MethodCall('onSuspiciousSms', args)),
+        (_) {},
+      );
+      return overlays;
+    }
+
+    testWidgets('the request carries the masked text', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      try {
+        final sent = <String>[];
+        final api = ApiClient(
+          baseUrl: 'http://localhost:3000/api',
+          httpClient: MockClient((request) async {
+            sent.add(request.body);
+            throw http.ClientException('stop here');
+          }),
+        );
+        await deliver(tester, api, {
+          'sender': 'BANK',
+          'body': 'Your verification code is 483920',
+          'alreadyWarned': false,
+        });
+        expect(sent.single, contains('verification code'));
+        expect(sent.single, isNot(contains('483920')));
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
+
+    testWidgets('an unreachable server still leads to one warning', (tester) async {
+      debugDefaultTargetPlatformOverride = TargetPlatform.android;
+      try {
+        final args = {'sender': '0599000000', 'body': 'You won a prize'};
+        expect(
+            await deliver(tester, offlineApi(), {...args, 'alreadyWarned': false}),
+            hasLength(1));
+        expect(
+            await deliver(tester, offlineApi(), {...args, 'alreadyWarned': true}),
+            isEmpty);
+      } finally {
+        debugDefaultTargetPlatformOverride = null;
+      }
+    });
+  });
 }
