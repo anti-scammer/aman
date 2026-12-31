@@ -1,23 +1,20 @@
-First tagged release of أمان (Aman), the Palestinian anti-fraud platform.
+Aman 1.1.0 changes what leaves the phone and catches more phishing links.
 
-## What is in it
+## What changed
 
-Four checkers, each returning a verdict, a risk score out of 100, and the
-reasons behind it in both Arabic and English:
+- **The Android app is now called Aman** (أمان in Arabic). It installs over the
+  previous version.
+- **Your SMS stay on the phone unless they look like a scam.** Before, the app
+  sent every incoming message for analysis while it was open. Now it sends only
+  a message that its own check finds suspicious, and it hides codes, balances
+  and other long numbers first.
+- **We no longer store the text of checked messages.**
+- **More phishing links are caught:** pages that use the name of an
+  international brand, and login or appeal pages on free hosting. On 202
+  phishing links set aside for testing, the checker went from 4 caught to 125.
+- **A suspicious SMS still warns you when the server cannot be reached.**
 
-- **URL checker.** Lookalikes of Palestinian brands (Jawwal, Ooredoo, Bank of
-  Palestine, PalPay), punycode, IP hosts, suspicious TLDs, shorteners and
-  missing HTTPS, combined with community reports.
-- **Message analyzer.** A weighted Arabic and English scam-pattern engine
-  covering prize, delivery, job, bank phishing, OTP theft and urgency, aware of
-  who sent the message, with an optional local-LLM second opinion.
-- **Social account checker.** Brand impersonation in handles, scam keywords and
-  digit-suffix patterns.
-- **Sender and caller checker.** A curated registry of official Palestinian
-  senders against community-reported numbers, with explicit spoofing warnings.
-
-Around them: moderated community reports, a bilingual awareness hub with a
-quiz, and on-device call and SMS screening on Android with a warning overlay.
+Please update: version 1.0.1 and earlier still send every message while open.
 
 ## Downloads
 
@@ -26,17 +23,10 @@ quiz, and on-device call and SMS screening on Android with a warning overlay.
 | `aman-<tag>.apk` | Android app |
 | `aman-web-<tag>.zip` | Built web app, static files to serve behind any web server |
 
-The APK is signed with the project's release key, so each new version
-installs over the previous one. It is also downloadable from
+The APK is signed with the project's release key. It is also downloadable from
 <https://aman.khudair.workers.dev/app>.
-
-## Verified
-
-152 tests pass on this commit: 86 for the API and its detection engines, 52 for
-the web app, and 14 for the mobile app.
 
 ## A note on the results
 
-Verdicts come from heuristics and pattern rules, not certainty. A safe result
-means no known fraud indicator was found, not that something is trustworthy.
-The interface says so in both languages.
+Verdicts come from rules and patterns. A safe result means no known sign of
+fraud was found. It does not prove that something is trustworthy.
