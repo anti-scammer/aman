@@ -75,6 +75,21 @@ function isIpLiteral(hostname: string): boolean {
   return hostname.startsWith('[') || /^[0-9a-f:]+:[0-9a-f:]+$/i.test(hostname); // IPv6
 }
 
+/**
+ * Percent-decode for keyword matching. A stray `%` makes decodeURIComponent
+ * throw, and a scam link must not be able to stop its own check that way, so
+ * each run of escapes is decoded on its own and bad ones are left as they are.
+ */
+function safeDecode(value: string): string {
+  return value.replace(/(?:%[0-9a-f]{2})+/gi, (run) => {
+    try {
+      return decodeURIComponent(run);
+    } catch {
+      return run;
+    }
+  });
+}
+
 /** Pure heuristic analysis of a single URL. */
 export function heuristicCheckUrl(rawUrl: string): HeuristicResult {
   const reasons: Reason[] = [];
@@ -188,7 +203,7 @@ export function heuristicCheckUrl(rawUrl: string): HeuristicResult {
   }
 
   // 8) Scam keywords in domain or path
-  const kwHaystack = `${hostname} ${decodeURIComponent(pathAndQuery)}`;
+  const kwHaystack = `${hostname} ${safeDecode(pathAndQuery)}`;
   const hitKeywords = SCAM_KEYWORDS.filter((k) => kwHaystack.includes(k));
   if (hitKeywords.length > 0) {
     add(

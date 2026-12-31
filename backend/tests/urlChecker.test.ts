@@ -78,3 +78,15 @@ describe('heuristicCheckUrl', () => {
     }
   });
 });
+
+describe('malformed percent-encoding', () => {
+  it('still checks a link with a stray % in it', () => {
+    const r = heuristicCheckUrl('https://jawwal-prize.win/claim/%zz');
+    expect(r.verdict).toBe('dangerous');
+  });
+
+  it('still reads the valid escapes around a bad one', () => {
+    const r = heuristicCheckUrl(`https://example.com/%zz/${encodeURIComponent('جائزة')}`);
+    expect(r.reasons.map((x) => x.code)).toContain('SCAM_KEYWORDS');
+  });
+});
