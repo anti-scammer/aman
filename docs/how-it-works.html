@@ -354,7 +354,7 @@ flowchart TB
     <tr><td>Validation</td><td>Zod schemas</td><td>Every API input validated server-side</td></tr>
     <tr><td>Optional AI layer</td><td>Workers AI (Gemma 4)</td><td>A bounded second opinion on messages, with no model server to run. The message text goes to Cloudflare for that request (§9.3)</td></tr>
     <tr><td>Deployment</td><td>Cloudflare Workers static assets</td><td>One Worker serves the web app and the API from the same address (§12)</td></tr>
-    <tr><td>Testing</td><td>Vitest · testing-library · flutter test</td><td>177 automated tests across the three tiers (§13.2)</td></tr>
+    <tr><td>Testing</td><td>Vitest · testing-library · flutter test</td><td>201 automated tests across the three tiers (§13.2)</td></tr>
   </tbody>
 </table>
 
@@ -555,8 +555,8 @@ cost us the trust that a community-reporting platform lives on. So every figure 
   <thead><tr><th>We store (per event)</th><th>We never store</th></tr></thead>
   <tbody>
     <tr>
-      <td>Normalized URL that was checked<br>Verdict + score<br>Timestamp<br>Report text (submitted voluntarily)</td>
-      <td>User identity, account, or phone number of the checker<br>IP addresses (beyond transient rate-limiting)<br>Device identifiers<br>Any browsing history</td>
+      <td>Normalized URL that was checked, including links inside messages<br>Verdict + score<br>Timestamp<br>Report text (submitted voluntarily)</td>
+      <td>User identity, account, or phone number of the checker<br>IP addresses (beyond transient rate-limiting)<br>Device identifiers<br>Any browsing history<br>The text of a checked message</td>
     </tr>
   </tbody>
 </table>
@@ -574,7 +574,8 @@ never sees the rest of your browsing.
 So how do you warn someone at the moment the scam reaches them, without watching what they do? Our answer
 was to move the check onto the phone. The Android app compares every incoming call and message against the
 community blocklist and shows a red warning card when one matches. That comparison happens in native code on
-the device, and nothing is sent anywhere to make it.
+the device, and nothing is sent anywhere to make it. One case goes further, and we describe it below: a
+message that already looks suspicious while the app is open.
 </p>
 <figure class="diagram">
 <pre class="mermaid">
@@ -592,20 +593,21 @@ sequenceDiagram
     D-->>U: red warning overlay (call is NOT blocked)
     Note over S: server never learns a call happened
 </pre>
-<figcaption>Figure 5b. On-device screening. The blocklist flows one way (server → device). Calls, messages, and matches never flow back, so the platform cannot know who was contacted by whom.</figcaption>
+<figcaption>Figure 5b. On-device screening. The blocklist flows one way (server → device). Calls and matches never flow back. A suspicious message can, as described below.</figcaption>
 </figure>
 <p>
 At first glance this sounds like the surveillance we just ruled out. It is not, for three reasons:
 </p>
 <ul>
-  <li><strong>Nothing leaves the phone.</strong> The number that is calling and the words in the message are compared on the device and never sent anywhere. The server hands out a public list; it gets nothing back.</li>
+  <li><strong>Calls and ordinary messages stay on the phone.</strong> The number that is calling and the words in the message are compared on the device. The server hands out a public list.</li>
   <li><strong>No call is ever blocked.</strong> The app always lets the call through and simply shows a warning. The person decides what to do with it. We never step into someone's calls or messages on their behalf, which also keeps us well clear of the interception rules in the Cybercrime Law [11].</li>
   <li><strong>The list is public.</strong> Every number on it came from a community report that a moderator approved (§11). Nothing on anyone's phone was gathered by watching them; it was put there by people who chose to speak up.</li>
 </ul>
 <p>
-If the app happens to be open when a suspicious message arrives, it also runs the text through the full
-analyzer (<code>POST /analyze-message</code>) so the user gets the reasons, not just a warning. If the app is
-closed, the blocklist and a short built-in keyword list still catch the obvious cases. We chose not to keep a
+If a message matches the blocklist or a scam phrase while the app is open, the app sends its sender and text
+to the full analyzer (<code>POST /analyze-message</code>) so the user gets the reasons. Numbers of four or more
+digits, such as codes and balances, are masked before the text leaves the phone, and we do not store the text.
+The consent screen says this before the user turns protection on. If the app is closed, the blocklist and a short built-in keyword list still catch the obvious cases. We chose not to keep a
 background process alive purely to close that gap, and accepted a shallower check while the app is shut.
 </p>
 <div class="card honest">
@@ -724,7 +726,7 @@ erDiagram
     CHECKLOG {
         int id PK
         string kind "URL | MESSAGE"
-        string normalizedValue "checked URL (frequency counting)"
+        string normalizedValue "checked URL; empty for a message"
         string verdict
         int score
         datetime createdAt
@@ -841,7 +843,7 @@ scams?”</strong> can only be answered by measuring it against a collection of 
 are still gathering.
 </p>
 
-<h3>13.1 Detection accuracy (planned)</h3>
+<h3>13.1 Detection accuracy (first results)</h3>
 <p>The detection engines are evaluated like classifiers, on a held-out labeled dataset (phase 2 corpus):</p>
 <table>
   <thead><tr><th>Metric</th><th>Definition</th><th>Target</th></tr></thead>
@@ -856,23 +858,21 @@ are still gathering.
 <p class="footnote">Table 6. Evaluation metrics. Misclassified samples from each round feed back into rule weights (Figure 2 feedback edge).</p>
 <div class="card honest">
 <p>
-<strong>We have not measured these yet.</strong> They are the targets we set, not results we achieved.
-Until the labelled collection exists we have no honest way to report a number here. What we can show today
-is that the implementation itself is tested, below.
+<strong>First results</strong>, 31 December 2026, rules only, held-out samples: 0 of 105 genuine Palestinian links, 23 of 1,513 genuine international links (1.5%) and 15 of 3,164 genuine English SMS (0.5%) were flagged by mistake. The link checker caught 125 of 202 current phishing links (62%), below our target. We have not yet measured Palestinian scam messages or usability, because we are still collecting the samples.
 </p>
 </div>
 
 <h3>13.2 Implementation correctness (achieved)</h3>
 <p>
 Every engine, endpoint and screen has tests that run whenever the code changes. There are
-<strong>177 of them</strong> across the three parts of the project, and all pass:
+<strong>201 of them</strong> across the three parts of the project, and all pass:
 </p>
 <table>
   <thead><tr><th>Tier</th><th>Tests</th><th>What they pin down</th></tr></thead>
   <tbody>
-    <tr><td>Backend (vitest)</td><td>105</td><td>URL heuristics and scoring bands, message rules, sender-aware scoring and the spoofing exception, social impersonation, phone/URL normalization, the blocklist delta feed, the bounded LLM layer, and the moderation API</td></tr>
+    <tr><td>Backend (vitest)</td><td>125</td><td>URL heuristics and scoring bands, message rules, sender-aware scoring and the spoofing exception, social impersonation, phone/URL normalization, the blocklist delta feed, the bounded LLM layer, and the moderation API</td></tr>
     <tr><td>Web (vitest + testing-library)</td><td>58</td><td>API client error and network handling, Arabic/English dictionary parity, verdict rendering and score clamping, the URL-checker flow, and the moderation console including token handling</td></tr>
-    <tr><td>Mobile (flutter test)</td><td>14</td><td>Screens, models, the blocklist contract, and the protection tab in both its supported and unsupported-platform states</td></tr>
+    <tr><td>Mobile (flutter test)</td><td>18</td><td>Screens, models, the blocklist contract, and the protection tab in both its supported and unsupported-platform states</td></tr>
   </tbody>
 </table>
 <p class="footnote">Table 6b. Automated test coverage. Several tests exist specifically to pin security properties rather than behaviour: that a report cannot be published without a valid token, that the admin token never appears in a URL, that a rejected token is discarded, and that <code>PENDING</code> reports never leak into any public read path.</p>
@@ -907,7 +907,7 @@ gantt
     Scam corpus and accuracy evaluation :active, a6, after a5, 14d
     Thesis chapters                     :a7, after a6, 14d
 </pre>
-<figcaption>Figure 8. Implementation status. Milestones 1 to 5 are complete: all six platform functions, the Android real-time protection layer, report moderation, the deployment on Cloudflare, and 177 automated tests. What remains is the labeled scam corpus and the accuracy evaluation of §13.1, plus the written thesis chapters.</figcaption>
+<figcaption>Figure 8. Implementation status. Milestones 1 to 5 are complete: all six platform functions, the Android real-time protection layer, report moderation, the deployment on Cloudflare, and 201 automated tests. What remains is the labeled scam corpus and the accuracy evaluation of §13.1, plus the written thesis chapters.</figcaption>
 </figure>
 <table>
   <thead><tr><th>Milestone</th><th>Scope</th></tr></thead>

@@ -15,13 +15,13 @@ illustrated walkthrough is in [`docs/how-it-works.html`](./docs/how-it-works.htm
 
 | Feature | How it works |
 |---|---|
-| **URL checker** | Local heuristics — lookalikes of Palestinian brands (Jawwal, Ooredoo, Bank of Palestine, PalPay, Reflect…), punycode, IP hosts, suspicious TLDs, shorteners, missing HTTPS — plus community reports and a check-frequency signal |
+| **URL checker** | Local heuristics — lookalikes of Palestinian brands (Jawwal, Ooredoo, Bank of Palestine, PalPay, Reflect…), punycode, IP hosts, suspicious TLDs, shorteners, missing HTTPS, international brand names on domains that are not theirs, login pages on free hosting — plus community reports and a check-frequency signal |
 | **Message analyzer** | Weighted Arabic/English scam-pattern engine (prize, delivery, job, bank phishing, OTP theft, urgency), sender-aware, with an optional Workers AI second opinion |
 | **Social account checker** | Brand impersonation in handles (Levenshtein + substring), scam keywords, digit-suffix patterns, matching reports |
 | **Sender / caller checker** | Curated registry of official Palestinian senders vs. community-reported numbers, with explicit spoofing warnings |
 | **Community reports** | Users report scam numbers, URLs, and accounts; moderated before publication; searchable by anyone |
 | **Awareness hub** | Bilingual articles and a quiz on the scams that target Palestinians |
-| **Real-time protection** | Android: on-device screening of incoming calls and SMS against the synced blocklist, with a warning overlay. iOS is a platform limitation — see [§7b](./PROJECT_PLAN.md) |
+| **Real-time protection** | Android: on-device screening of incoming calls and SMS against the synced blocklist, with a warning overlay. A suspicious SMS is also analyzed by the API while the app is open, with long numbers masked. iOS is a platform limitation — see [§7b](./PROJECT_PLAN.md) |
 
 Verdicts are color-coded (safe / suspicious / dangerous) with a 0–100 risk
 score and reasons localized in Arabic and English.
