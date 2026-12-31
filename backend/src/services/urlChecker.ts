@@ -6,6 +6,7 @@
  * frequency) and logs the check to CheckLog.
  */
 import { BRAND_LABEL_AR, matchBrandImpersonation, OFFICIAL_DOMAINS } from '../lib/brands';
+import { freeHostOf, isGlobalBrandDomain, matchGlobalBrand } from '../lib/globalBrands';
 import { normalizeUrl, safeDecode } from '../lib/normalize';
 import { count, logCheck } from '../lib/db';
 
@@ -51,6 +52,12 @@ const SCAM_KEYWORDS = [
   'prize', 'win', 'winner', 'won', 'gift', 'free', 'bonus', 'reward',
   'claim', 'lottery', 'promo', 'lucky',
   'هدية', 'جائزة', 'ربح', 'مجانا', 'مجاني', 'مكافأة',
+];
+
+/** Pages that ask the visitor to sign in or appeal, as account thieves do. */
+const ACCOUNT_BAIT = [
+  'login', 'log-in', 'signin', 'sign-in', 'verify', 'appeal', 'help/contact',
+  'recover', 'unlock', 'password',
 ];
 
 /** Multi-part public suffixes we care about locally (e.g. jawwal.com.ps). */
@@ -114,15 +121,46 @@ export function heuristicCheckUrl(rawUrl: string): HeuristicResult {
     OFFICIAL_DOMAINS.has(regDomain) ||
     [...OFFICIAL_DOMAINS].some((d) => hostname === d || hostname.endsWith(`.${d}`));
 
-  // 1) Brand lookalike (substring + Levenshtein on the registrable domain)
-  if (!isOfficial) {
-    const brand = matchBrandImpersonation(domainLabel);
+  // 1) Brand lookalike. On free hosting the name is in the subdomain.
+  const freeHost = freeHostOf(hostname);
+  const brandLabel = freeHost
+    ? (hostname.slice(0, -freeHost.length - 1).split('.').pop() ?? '')
+    : domainLabel;
+  if (!isOfficial && !isGlobalBrandDomain(hostname)) {
+    const brand = matchBrandImpersonation(brandLabel);
+    const globalBrand = brand ? null : matchGlobalBrand(hostname);
     if (brand) {
       add(
         45,
         'BRAND_LOOKALIKE',
         `يشبه اسم علامة تجارية فلسطينية (${BRAND_LABEL_AR[brand] ?? brand}) وليس النطاق الرسمي`,
         `Resembles a Palestinian brand (${brand}) but is not the official domain`
+      );
+    } else if (globalBrand) {
+      add(
+        45,
+        'GLOBAL_BRAND_LOOKALIKE',
+        `يستخدم اسم علامة تجارية عالمية (${globalBrand}) وليس النطاق الرسمي`,
+        `Uses the name of an international brand (${globalBrand}) but is not its official domain`
+      );
+    }
+  }
+
+  // 1b) Free hosting: weak alone, since many genuine sites use it.
+  if (freeHost) {
+    add(
+      10,
+      'FREE_HOSTING',
+      `الصفحة منشورة على خدمة استضافة مجانية (${freeHost}) يمكن لأي شخص استخدامها`,
+      `The page is on a free hosting service (${freeHost}) that anyone can use`
+    );
+    const full = `${hostname}${safeDecode(pathAndQuery)}`;
+    if (ACCOUNT_BAIT.some((k) => full.includes(k))) {
+      add(
+        20,
+        'ACCOUNT_BAIT',
+        'صفحة على استضافة مجانية تطلب تسجيل الدخول أو الاعتراض على حساب، وهو أسلوب شائع لسرقة الحسابات',
+        'A page on free hosting that asks you to sign in or appeal, a common way to steal accounts'
       );
     }
   }
@@ -189,7 +227,11 @@ export function heuristicCheckUrl(rawUrl: string): HeuristicResult {
 
   // 8) Scam keywords in domain or path
   const kwHaystack = `${hostname} ${safeDecode(pathAndQuery)}`;
-  const hitKeywords = SCAM_KEYWORDS.filter((k) => kwHaystack.includes(k));
+  const kwWords = new Set(kwHaystack.split(/[^\p{L}]+/u));
+  // "win" and "won" hide inside ordinary words and names, such as "windows".
+  const hitKeywords = SCAM_KEYWORDS.filter((k) =>
+    k.length <= 3 ? kwWords.has(k) : kwHaystack.includes(k)
+  );
   if (hitKeywords.length > 0) {
     add(
       20,

@@ -90,3 +90,52 @@ describe('malformed percent-encoding', () => {
     expect(r.reasons.map((x) => x.code)).toContain('SCAM_KEYWORDS');
   });
 });
+
+describe('international brands and free hosting', () => {
+  const codes = (url: string) => heuristicCheckUrl(url).reasons.map((r) => r.code);
+
+  it.each([
+    'https://facebook-login.blogspot.com/',
+    'https://whatsapp.example.bid/',
+    'https://www.roblox.com.pt/users/1/profile',
+    'https://netfilx-app.vercel.app/',
+    'https://paypal.com.secure-check.example/',
+  ])('flags %s as using a brand name that is not its own', (url) => {
+    expect(codes(url)).toContain('GLOBAL_BRAND_LOOKALIKE');
+    expect(heuristicCheckUrl(url).verdict).not.toBe('safe');
+  });
+
+  it.each([
+    'https://www.paypal.com/signin',
+    'https://box.com/',
+    'https://www.facebook.com/login',
+    'https://login.microsoftonline.com/',
+    'https://www.google.com.sa/',
+    'https://google.ps/',
+    'https://www.amazon.co.uk/',
+    'https://cellect.ai/',
+    'https://pineapple-recipes.com/',
+  ])('leaves the genuine site %s alone', (url) => {
+    expect(heuristicCheckUrl(url).verdict).toBe('safe');
+  });
+
+  it('finds a Palestinian brand in a free-hosted subdomain', () => {
+    expect(codes('https://jawwal-prize.vercel.app/')).toContain('BRAND_LOOKALIKE');
+  });
+
+  it('flags an account appeal form on free hosting', () => {
+    const r = heuristicCheckUrl('https://check-1234.pages.dev/help/contact/5678');
+    expect(r.reasons.map((x) => x.code)).toEqual(['FREE_HOSTING', 'ACCOUNT_BAIT']);
+    expect(r.verdict).toBe('suspicious');
+  });
+
+  it('does not flag a site only for being on free hosting', () => {
+    expect(heuristicCheckUrl('https://aman.khudair.workers.dev/').verdict).toBe('safe');
+    expect(heuristicCheckUrl('http://someone.github.io/portfolio').verdict).toBe('safe');
+  });
+
+  it('matches "win" and "won" only as whole words', () => {
+    expect(codes('https://windows-help.example.com/')).not.toContain('SCAM_KEYWORDS');
+    expect(codes('https://win-now.example.com/')).toContain('SCAM_KEYWORDS');
+  });
+});
