@@ -1,4 +1,4 @@
-# Antiscammer — حماية من الاحتيال (Mobile)
+# Aman (أمان): mobile app
 
 Flutter app for the Palestinian User Protection Platform from Digital Fraud
 (graduation project). See `../PROJECT_PLAN.md` for the full spec and API

@@ -6,8 +6,8 @@ import 'package:flutter/widgets.dart';
 /// string for the current locale (see [LocaleProvider] / [LocaleScope]).
 const Map<String, Map<String, String>> kStrings = {
   'ar': {
-    'appTitle': 'Antiscammer — حماية من الاحتيال',
-    'appShortTitle': 'Antiscammer',
+    'appTitle': 'أمان: حماية من الاحتيال',
+    'appShortTitle': 'أمان',
     // Bottom navigation
     'navHome': 'الرئيسية',
     'navCheck': 'الفحص',
@@ -170,8 +170,8 @@ const Map<String, Map<String, String>> kStrings = {
     'catOTHER': 'أخرى',
   },
   'en': {
-    'appTitle': 'Antiscammer — Scam Protection',
-    'appShortTitle': 'Antiscammer',
+    'appTitle': 'Aman: Scam Protection',
+    'appShortTitle': 'Aman',
     'navHome': 'Home',
     'navCheck': 'Check',
     'navReports': 'Reports',

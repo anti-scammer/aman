@@ -41,7 +41,7 @@ class _AntiscammerAppState extends State<AntiscammerApp> {
           listenable: _localeProvider,
           builder: (context, _) {
             return MaterialApp(
-              title: 'Antiscammer — حماية من الاحتيال',
+              title: 'أمان: حماية من الاحتيال',
               debugShowCheckedModeBanner: false,
               locale: _localeProvider.locale,
               supportedLocales: const [Locale('ar'), Locale('en')],
