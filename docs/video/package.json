@@ -21,6 +21,8 @@
     "deep:all": "npm run deep:narrate && npm run deep:cards && npm run deep:subs && npm run deep:capture && npm run deep:verify && npm run deep:build"
   },
   "dependencies": {
-    "puppeteer-core": "^25.7.0"
+    "@phosphor-icons/core": "^2.1.1",
+    "puppeteer-core": "^25.7.0",
+    "simple-icons": "^16.30.0"
   }
 }

@@ -1,0 +1,1245 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8">
+<title>Aman — overview scenes</title>
+<!--
+  The drawn scenes for the Aman overview film.
+
+  Built the way the Jawwal guide films are built, and for the same reason: the
+  things this film has to say have no single screen to point at. "Four
+  checkers", "who reviews a report", "what runs on the phone" are shapes, and a
+  montage of real pages says less about a shape than a diagram does. The real
+  product footage still carries the rest of the film; this carries the parts
+  that are structure.
+
+  Filmed by the same browser at the same size as the app footage, so the two
+  cut together with nothing to match.
+
+  Driven from outside. Each scene is a window.__name({ at }) call, where `at`
+  holds, in seconds from the call, when each stage should land - the second its
+  word is spoken. A stage with no time falls back to a sensible default, so the
+  page also plays on its own for review.
+
+  ?lang=en gives English strings and a left-to-right stage. On screen the film
+  is English; the narration is Arabic.
+-->
+<style>
+  /* The app's own faces. node_modules is not in git, so a machine without the
+     web build falls back to the system stack rather than failing to render. */
+  /* Two subsets per weight. The film is English on screen and Arabic in the
+     voice, and the Arabic subset carries no Latin glyphs, so loading it alone
+     left every English word in the system face. */
+  @font-face { font-family: 'Plex'; font-weight: 400; font-display: block;
+    src: url('../../../web/node_modules/@fontsource/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-latin-400-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Plex'; font-weight: 600; font-display: block;
+    src: url('../../../web/node_modules/@fontsource/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-latin-600-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Plex'; font-weight: 400; font-display: block;
+    unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF;
+    src: url('../../../web/node_modules/@fontsource/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-arabic-400-normal.woff2') format('woff2'); }
+  @font-face { font-family: 'Plex'; font-weight: 600; font-display: block;
+    unicode-range: U+0600-06FF, U+0750-077F, U+FB50-FDFF, U+FE70-FEFF;
+    src: url('../../../web/node_modules/@fontsource/ibm-plex-sans-arabic/files/ibm-plex-sans-arabic-arabic-600-normal.woff2') format('woff2'); }
+
+  :root {
+    --green: #2a8a51; --green-dark: #0d4526; --green-mid: #1a6b3c;
+    --leaf: #8ed3a8; --leaf-pale: #d3edde; --gold: #f4c95d;
+    --ink: #17211b; --muted: #4d5a52; --faint: #7d8880;
+    --line: #d8e2db; --bg: #eff4f0; --card: #fff;
+    --danger: #b3261e; --warn: #a86b00;
+  }
+  html, body { margin: 0; width: 1280px; height: 720px; overflow: hidden;
+    background: var(--bg); color: var(--ink);
+    font-family: 'Plex', system-ui, -apple-system, sans-serif; }
+  /* The gradient wash the app itself sits on, so a drawn scene and a recorded
+     screen share a background rather than announcing the cut. */
+  body::before { content: ''; position: absolute; inset: 0; pointer-events: none;
+    background:
+      radial-gradient(48rem 34rem at 12% -8%, rgba(42,138,81,.10), transparent 60%),
+      radial-gradient(40rem 30rem at 92% 6%, rgba(142,211,168,.16), transparent 62%),
+      radial-gradient(38rem 30rem at 78% 104%, rgba(13,69,38,.07), transparent 60%); }
+
+  .stage { position: absolute; opacity: 0; transform: translateY(20px) scale(.96);
+    transition: opacity .55s ease, transform .8s cubic-bezier(.22,.61,.36,1); }
+  .stage.in { opacity: 1; transform: none; }
+
+  h1 { margin: 0; font-size: 42px; font-weight: 600; letter-spacing: -.01em; color: var(--green-dark); }
+  .sub { margin: 10px 0 0; font-size: 20px; color: var(--muted); font-weight: 400; }
+
+  /* ---- the mark ---------------------------------------------------------- */
+  #sting { position: absolute; inset: 0; display: grid; place-items: center;
+    transition: transform 1s cubic-bezier(.22,.61,.36,1), opacity .8s ease; }
+  #sting .wrap { text-align: center; position: relative; }
+  /* A glow blooms under the mark before the mark arrives, so the shield lands
+     on something rather than appearing against flat paper. */
+  #sting .glow { position: absolute; left: 50%; top: 64px; width: 460px; height: 460px;
+    transform: translate(-50%, -50%) scale(.6); border-radius: 50%; opacity: 0;
+    background: radial-gradient(circle, rgba(42,138,81,.26), rgba(42,138,81,0) 62%);
+    transition: opacity 1.1s ease, transform 1.6s cubic-bezier(.22,.61,.36,1); }
+  #sting.go .glow { opacity: 1; transform: translate(-50%, -50%) scale(1); }
+
+  #sting svg { width: 168px; height: 168px; opacity: 0;
+    transform: scale(.7) translateY(16px);
+    transition: opacity .55s ease, transform .95s cubic-bezier(.2,1.25,.35,1); }
+  #sting.go svg { opacity: 1; transform: none; }
+
+  /* The parts of the mark arrive in the order it would be drawn: shield, then
+     the stem drawn along its length, then the leaves, then the fruit. */
+  #sting .sh-stem { stroke-dasharray: 42; stroke-dashoffset: 42; }
+  #sting.go .sh-stem { animation: draw .85s cubic-bezier(.4,0,.3,1) .55s forwards; }
+  @keyframes draw { to { stroke-dashoffset: 0; } }
+  #sting .sh-leaf { opacity: 0; transform-box: fill-box; transform-origin: 50% 100%;
+    transform: scale(.55); }
+  #sting.go .sh-leaf { animation: leafIn .5s cubic-bezier(.2,1.3,.4,1) forwards; }
+  #sting.go .sh-leaf:nth-of-type(1) { animation-delay: 1.05s; }
+  #sting.go .sh-leaf:nth-of-type(2) { animation-delay: 1.20s; }
+  @keyframes leafIn { to { opacity: 1; transform: none; } }
+  #sting .sh-fruit { opacity: 0; transform-box: fill-box; transform-origin: 50% 50%;
+    transform: scale(.2); }
+  #sting.go .sh-fruit { animation: leafIn .5s cubic-bezier(.2,1.7,.4,1) 1.5s forwards; }
+
+  #sting .word { margin-top: 20px; font-size: 50px; font-weight: 600; color: var(--green-dark);
+    opacity: 0; transform: translateY(14px); letter-spacing: -.01em;
+    transition: opacity .6s ease 1.5s, transform .9s cubic-bezier(.22,.61,.36,1) 1.5s; }
+  #sting .word-ar { margin-top: 2px; font-size: 30px; font-weight: 400; color: var(--green);
+    opacity: 0; transform: translateY(12px);
+    transition: opacity .6s ease 1.7s, transform .9s cubic-bezier(.22,.61,.36,1) 1.7s; }
+  /* A hairline that draws itself out from the centre, under the wordmark. */
+  #sting .rule { width: 0; height: 2px; margin: 16px auto 0; background: var(--leaf);
+    transition: width .9s cubic-bezier(.3,.7,.3,1) 2.0s; }
+  #sting.go .rule { width: 190px; }
+  #sting .tag { margin-top: 14px; font-size: 20px; color: var(--muted);
+    opacity: 0; transform: translateY(10px);
+    transition: opacity .6s ease 2.2s, transform .9s cubic-bezier(.22,.61,.36,1) 2.2s; }
+  #sting.go .word, #sting.go .word-ar, #sting.go .tag { opacity: 1; transform: none; }
+  /* Parked: the extra pieces are for the opening only. */
+  #sting.corner .glow, #sting.corner .word-ar,
+  #sting.corner .rule, #sting.corner .tag { display: none; }
+  /* Out of the way once a scene needs the stage, rather than cutting away. */
+  /* Parked, not cut away. Measured from the stage corner rather than by a
+     translate tuned to some other stage's height: this one is 720, the film
+     it borrows the idea from was 800, and the old numbers put the mark on
+     top of the heading. */
+  #sting.corner { place-items: start end; padding: 22px 26px; opacity: .92; }
+  [dir=ltr] #sting.corner { place-items: start start; }
+  #sting.corner svg { width: 46px; height: 46px; }
+  #sting.corner .word { margin-top: 4px; font-size: 17px; }
+  #sting.corner .tag { display: none; }
+
+  /* ---- a row of cards ---------------------------------------------------- */
+  .scene { position: absolute; inset: 0; opacity: 0; transition: opacity .8s ease; }
+  .scene.on { opacity: 1; }
+  .title { top: 76px; left: 0; right: 0; text-align: center; }
+  .cards { left: 64px; right: 64px; top: 250px; display: flex; align-items: stretch;
+    justify-content: center; gap: 20px; }
+  .cards .c { flex: 1; opacity: 0; transform: translateY(22px) scale(.95);
+    transition: opacity .5s ease, transform .7s cubic-bezier(.22,.61,.36,1); }
+  .cards .c.in { opacity: 1; transform: none; }
+  .cards .c .box { background: var(--card); border: 2px solid var(--line); border-radius: 20px;
+    padding: 26px 18px; text-align: center; height: 100%;
+    box-shadow: 0 18px 40px -28px rgba(13,69,38,.5);
+    transition: border-color .45s, box-shadow .45s, transform .5s; }
+  .cards .c.lit .box { border-color: var(--green); transform: scale(1.05);
+    box-shadow: 0 22px 48px -22px rgba(42,138,81,.55); }
+  .cards .c h3 { margin: 14px 0 6px; font-size: 22px; font-weight: 600; }
+  .cards .c p { margin: 0; font-size: 16px; color: var(--muted); line-height: 1.5; }
+  .cards .c .ico { width: 52px; height: 52px; margin: 0 auto; display: grid; place-items: center;
+    border-radius: 15px; background: var(--leaf-pale); font-size: 25px;
+    transition: background .45s; }
+  .cards .c.lit .ico { background: var(--green); }
+  .cards .c .n { display: block; font-size: 46px; font-weight: 600; color: var(--green); line-height: 1; }
+
+  /* ---- a chain ----------------------------------------------------------- */
+  .chain { left: 50px; right: 50px; top: 285px; display: flex; align-items: center;
+    justify-content: center; gap: 10px; }
+  .chain .node { flex: none; width: 188px; text-align: center; opacity: 0;
+    transform: translateY(18px) scale(.94);
+    transition: opacity .45s ease, transform .65s cubic-bezier(.22,.61,.36,1); }
+  .chain .node.in { opacity: 1; transform: none; }
+  .chain .node .box { background: var(--card); border: 2px solid var(--line); border-radius: 16px;
+    padding: 17px 11px; transition: border-color .4s, box-shadow .4s, transform .45s; }
+  .chain .node.lit .box { border-color: var(--green); transform: scale(1.06);
+    box-shadow: 0 16px 36px -20px rgba(42,138,81,.6); }
+  .chain .node .num { display: inline-flex; width: 38px; height: 38px; border-radius: 50%;
+    align-items: center; justify-content: center; background: var(--leaf-pale);
+    color: var(--green-dark); font-size: 18px; font-weight: 600; transition: background .4s, color .4s; }
+  .chain .node.lit .num { background: var(--green); color: #fff; }
+  .chain .node h3 { margin: 9px 0 0; font-size: 17px; font-weight: 600; }
+  .chain .node p { margin: 4px 0 0; font-size: 13px; color: var(--faint); }
+  .chain .arrow { flex: none; font-size: 25px; color: var(--green); opacity: 0;
+    transition: opacity .45s ease; transform: scaleX(-1); }
+  [dir=ltr] .chain .arrow { transform: none; }
+  .chain .arrow.in { opacity: 1; }
+
+  .foot { left: 0; right: 0; top: 566px; text-align: center; }
+  .foot .pill { display: inline-flex; padding: 12px 28px; border-radius: 999px;
+    background: var(--green-dark); color: #fff; font-size: 20px; font-weight: 600;
+    box-shadow: 0 14px 34px -16px rgba(13,69,38,.7); }
+
+  /* A verdict, the thing the whole product exists to produce. */
+  .verdict { left: 0; right: 0; top: 430px; text-align: center; }
+  .verdict .v { display: inline-flex; align-items: center; gap: 14px; padding: 16px 30px;
+    border-radius: 18px; background: #fdecea; border: 2px solid var(--danger);
+    color: var(--danger); font-size: 26px; font-weight: 600; }
+  .verdict .score { font-size: 34px; }
+
+  /* ---- icons -------------------------------------------------------------
+     Phosphor duotone, baked by build-icons.mjs. Two layers so an icon can be
+     brand-coloured rather than tinted: the backing shape takes the leaf, the
+     solid shape takes the dark. */
+  .ic { width: 1em; height: 1em; display: block; }
+  .ic .bg { fill: var(--leaf); }
+  .ic .fg { fill: var(--green-dark); }
+  .cards .c .ico .ic { font-size: 30px; }
+  .cards .c.lit .ico .ic .bg { fill: rgba(255,255,255,.45); }
+  .cards .c.lit .ico .ic .fg { fill: #fff; }
+  .chain .node .num .ic { font-size: 20px; }
+  .chain .node.lit .num .ic .bg { fill: rgba(255,255,255,.45); }
+  .chain .node.lit .num .ic .fg { fill: #fff; }
+
+  /* ---- a token travelling the chain --------------------------------------
+     The chain says what the stages are; the token says that something moves
+     through them. Drawn as one dot that hops node to node rather than a line
+     that fills, because the thing being tracked is a single advertisement or
+     a single report, not a quantity. */
+  #token { position: absolute; width: 18px; height: 18px; border-radius: 50%;
+    background: var(--gold); box-shadow: 0 0 0 6px rgba(244,201,93,.28);
+    opacity: 0; transition: opacity .35s ease, left .75s cubic-bezier(.5,.05,.3,1),
+      top .75s cubic-bezier(.5,.05,.3,1); z-index: 5; }
+  #token.on { opacity: 1; }
+
+  /* ---- the phone, and what the platform sees in a message ----------------- */
+  #illus { position: absolute; inset: 0; opacity: 0; transition: opacity .8s ease; }
+  #illus.on { opacity: 1; }
+  /* A handset rather than a rounded rectangle: a titanium-looking rail, a
+     near-uniform hairline bezel, a dynamic island, and the side buttons. The
+     frame is a gradient border rather than a flat stroke, which is most of
+     what makes a mockup read as a device instead of a card. */
+  .phone { position: absolute; top: 150px; width: 292px; height: 500px;
+    border-radius: 46px; padding: 9px;
+    background: linear-gradient(150deg, #cfd6d2, #8e9a94 28%, #e7ecea 52%, #79857f 78%, #b9c2bd);
+    box-shadow: 0 34px 78px -34px rgba(13,69,38,.8), 0 0 0 1px rgba(0,0,0,.18);
+    overflow: visible;
+    opacity: 0; transform: translateY(26px) scale(.96);
+    transition: opacity .6s ease, transform .9s cubic-bezier(.22,.61,.36,1); }
+  .phone .screen { position: relative; height: 100%; border-radius: 38px;
+    background: #fff; overflow: hidden; box-shadow: inset 0 0 0 1px rgba(0,0,0,.28); }
+  .phone .island { position: absolute; top: 11px; left: 50%; transform: translateX(-50%);
+    width: 88px; height: 25px; border-radius: 999px; background: #0c0f0e; z-index: 3; }
+  /* Side buttons, in the frame rather than on the screen. */
+  .phone::before, .phone::after { content: ''; position: absolute; width: 3px;
+    border-radius: 3px; background: linear-gradient(180deg, #9aa6a0, #6f7a75); }
+  .phone::before { inset-inline-start: -3px; top: 116px; height: 52px; }
+  .phone::after { inset-inline-end: -3px; top: 100px; height: 34px; }
+  [dir=rtl] .phone { right: 116px; } [dir=ltr] .phone { left: 116px; }
+  .phone.in { opacity: 1; transform: none; }
+  .phone .bar { height: 62px; padding-top: 16px; background: var(--green-dark); color: #fff;
+    display: flex; align-items: center; justify-content: center; font-size: 14px; font-weight: 600; }
+  .phone .thread { padding: 16px 14px; }
+  .phone .bubble { background: var(--bg); border: 1px solid var(--line);
+    border-radius: 16px; padding: 13px 14px; font-size: 15px; line-height: 1.7;
+    opacity: 0; transform: translateY(12px); transition: opacity .5s ease, transform .6s ease; }
+  .phone .bubble.in { opacity: 1; transform: none; }
+  .phone .from { font-size: 12px; color: var(--faint); margin: 0 0 6px; }
+
+  .sigs { position: absolute; top: 200px; width: 470px; }
+  [dir=rtl] .sigs { left: 120px; } [dir=ltr] .sigs { right: 120px; }
+  .sigs .sig { display: flex; align-items: center; gap: 11px; background: var(--card);
+    border: 2px solid var(--line); border-radius: 14px; padding: 11px 15px; margin-bottom: 11px;
+    font-size: 17px; opacity: 0; transform: translateX(-18px);
+    transition: opacity .45s ease, transform .6s cubic-bezier(.22,.61,.36,1), border-color .4s; }
+  [dir=ltr] .sigs .sig { transform: translateX(18px); }
+  .sigs .sig.in { opacity: 1; transform: none; }
+  .sigs .sig .ic { font-size: 22px; flex: none; }
+  .sigs .sig b { font-weight: 600; }
+  .sigs .sig .w { margin-inline-start: auto; color: var(--danger); font-weight: 600; font-size: 15px; }
+
+  /* The score, counted up rather than stated, because the number is the sum
+     of the pills above it arriving one by one. */
+  .ring { position: absolute; top: 476px; width: 470px; text-align: center;
+    opacity: 0; transform: translateY(14px); transition: opacity .5s ease, transform .6s ease; }
+  [dir=rtl] .ring { left: 120px; } [dir=ltr] .ring { right: 120px; }
+  .ring.in { opacity: 1; transform: none; }
+  .ring .n { font-size: 62px; font-weight: 600; color: var(--danger); line-height: 1; }
+  .ring .of { font-size: 18px; color: var(--muted); }
+  /* The pill is on screen from the first signal, not conjured at the end: an
+     empty shape sitting under a filling bar looks like something failed to
+     load. It spins while the score is still moving and takes the colour of the
+     band the score is currently in, so it climbs with the bar above it. */
+  .ring .verdict-pill { display: inline-flex; align-items: center; gap: 11px; margin-top: 14px;
+    padding: 11px 24px; border-radius: 999px; font-size: 20px; font-weight: 600;
+    border: 2px solid var(--band, #4aa564); background: var(--band-bg, #eaf5ee);
+    color: var(--band, #4aa564);
+    transition: color .5s ease, border-color .5s ease, background .5s ease; }
+  .ring .verdict-pill .ic { font-size: 22px; }
+  .ring .verdict-pill .ic .fg { fill: var(--band, #4aa564); }
+  .ring .verdict-pill .ic .bg { fill: var(--band-bg, #eaf5ee); }
+  .spin { width: 19px; height: 19px; border-radius: 50%; flex: none;
+    border: 3px solid currentColor; border-top-color: transparent;
+    animation: spin .8s linear infinite; }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  .sigs .sig .ic .fg { fill: var(--green-dark); }
+
+  /* ---- cinematic move ----------------------------------------------------
+     A slow push on the whole stage while a point is held. Done here, in the
+     browser, and never with ffmpeg's zoompan: that filter floors its crop
+     origin to whole input pixels, so a gentle zoom sits still for two frames
+     and then jumps one, which on large type reads as a shake. A CSS transform
+     is resampled properly every frame. */
+  .cine { transition: transform 9s cubic-bezier(.33,0,.5,1); transform-origin: 50% 50%; }
+
+  /* ---- one point, full screen -------------------------------------------
+     Replaces the row of three cards. Three cards arriving together ask a
+     viewer to read three things while the narrator says one; a single point
+     with its own illustration lets the picture carry the sentence. */
+  #focus { position: absolute; inset: 0; opacity: 0; transition: opacity .7s ease; }
+  #focus.on { opacity: 1; }
+  #fRow { position: absolute; inset: 96px 84px 84px; display: flex; align-items: center; gap: 64px; }
+  #fArt { flex: none; width: 372px; height: 372px; border-radius: 34px;
+    background: linear-gradient(152deg, #fff, #e7f2ea);
+    border: 2px solid var(--line); display: grid; place-items: center;
+    box-shadow: 0 34px 70px -40px rgba(13,69,38,.6);
+    opacity: 0; transform: translateY(26px) scale(.94);
+    transition: opacity .6s ease, transform .9s cubic-bezier(.22,.61,.36,1); }
+  #fArt.in { opacity: 1; transform: none; }
+  #fArt .ic { font-size: 186px; }
+  #fText { flex: 1; opacity: 0; transform: translateY(20px);
+    transition: opacity .6s ease .15s, transform .8s cubic-bezier(.22,.61,.36,1) .15s; }
+  #fText.in { opacity: 1; transform: none; }
+  #fKick { font-size: 17px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase;
+    color: var(--green); margin: 0 0 12px; }
+  #fHead { margin: 0; font-size: 52px; font-weight: 600; line-height: 1.12; color: var(--green-dark); }
+  #fBody { margin: 18px 0 0; font-size: 25px; line-height: 1.6; color: var(--muted); max-width: 30ch; }
+
+  /* ---- the danger meter -------------------------------------------------- */
+  .meter { margin-top: 16px; }
+  .meter .track { height: 20px; border-radius: 999px; background: #e6ece8;
+    border: 1px solid var(--line); overflow: hidden; position: relative; }
+  .meter .fill { height: 100%; width: 0%; border-radius: 999px;
+    background: linear-gradient(90deg, #4aa564, #d9a23a 52%, var(--danger));
+    transition: width .5s cubic-bezier(.3,.7,.4,1); }
+  .meter .ticks { position: relative; height: 18px; margin-top: 6px; font-size: 13px; color: var(--faint); }
+  .meter .ticks span { position: absolute; transform: translateX(-50%); }
+  .meter .band { margin-top: 8px; font-size: 15px; color: var(--muted); }
+
+  /* ---- the stack --------------------------------------------------------- */
+  #stack { position: absolute; inset: 0; opacity: 0; transition: opacity .7s ease; }
+  #stack.on { opacity: 1; }
+  #stGroups { position: absolute; left: 70px; right: 70px; top: 232px; display: flex; gap: 20px; }
+  #stGroups .grp { flex: 1; opacity: 0; transform: translateY(22px);
+    transition: opacity .5s ease, transform .7s cubic-bezier(.22,.61,.36,1); }
+  #stGroups .grp.in { opacity: 1; transform: none; }
+  #stGroups .grp h4 { margin: 0 0 12px; font-size: 15px; font-weight: 600; letter-spacing: .08em;
+    text-transform: uppercase; color: var(--green); text-align: center; }
+  #stGroups .grp .box { background: var(--card); border: 2px solid var(--line); border-radius: 20px;
+    padding: 20px 14px; box-shadow: 0 18px 44px -30px rgba(13,69,38,.55); }
+  #stGroups .chip { display: flex; align-items: center; gap: 11px; padding: 9px 4px;
+    font-size: 18px; font-weight: 600; opacity: 0; transform: translateY(9px);
+    transition: opacity .4s ease, transform .5s ease; }
+  #stGroups .chip.in { opacity: 1; transform: none; }
+  .lg { width: 30px; height: 30px; flex: none; display: block; }
+
+  /* ---- roadmap ----------------------------------------------------------- */
+  #road { position: absolute; inset: 0; opacity: 0; transition: opacity .7s ease; }
+  #road.on { opacity: 1; }
+  #rdCols { position: absolute; left: 84px; right: 84px; top: 216px; display: flex; gap: 40px; }
+  #rdCols .side { flex: 1; }
+  #rdCols h4 { margin: 0 0 16px; font-size: 20px; font-weight: 600; display: flex;
+    align-items: center; gap: 10px; }
+  #rdCols h4 .ic { font-size: 26px; }
+  #rdCols .done h4 { color: var(--green-dark); }
+  #rdCols .next h4 { color: var(--gold-ink, #9a7414); }
+  #rdCols .item { display: flex; align-items: flex-start; gap: 12px; background: var(--card);
+    border: 2px solid var(--line); border-radius: 15px; padding: 13px 16px; margin-bottom: 11px;
+    font-size: 19px; opacity: 0; transform: translateY(12px);
+    transition: opacity .45s ease, transform .55s cubic-bezier(.22,.61,.36,1); }
+  #rdCols .item.in { opacity: 1; transform: none; }
+  #rdCols .item .ic { font-size: 23px; flex: none; margin-top: 2px; }
+  #rdCols .next .item { border-style: dashed; }
+  #rdCols .next .item .ic .fg { fill: #b8860b; }
+  #rdCols .next .item .ic .bg { fill: #f6e7bd; }
+
+  /* ---- real screens ------------------------------------------------------
+     Actual screenshots of the running product, in a device frame. The drawn
+     scenes explain the shape of the thing; these are the evidence that it
+     exists. */
+  #shot { position: absolute; inset: 0; opacity: 0; transition: opacity .7s ease; }
+  #shot.on { opacity: 1; }
+  #shRow { position: absolute; inset: 92px 76px 76px; display: flex; align-items: center; gap: 56px; }
+  #shFrame { flex: none; opacity: 0; transform: translateY(30px) scale(.94);
+    transition: opacity .65s ease, transform .95s cubic-bezier(.22,.61,.36,1); }
+  #shFrame.in { opacity: 1; transform: none; }
+  #shFrame.phone-f { width: 292px; }
+  #shFrame.browser-f { width: 716px; }
+  #shFrame .dev { border-radius: 38px; background: #fff; overflow: hidden;
+    box-shadow: 0 34px 76px -38px rgba(13,69,38,.75); position: relative; }
+  #shFrame.phone-f .dev { border-radius: 38px; box-shadow: inset 0 0 0 1px rgba(0,0,0,.28); }
+  #shFrame.phone-f { padding: 9px; border-radius: 46px;
+    background: linear-gradient(150deg, #cfd6d2, #8e9a94 28%, #e7ecea 52%, #79857f 78%, #b9c2bd);
+    box-shadow: 0 34px 78px -34px rgba(13,69,38,.8), 0 0 0 1px rgba(0,0,0,.18); }
+  #shFrame.browser-f .dev { border-radius: 16px; border: 3px solid var(--green-dark); }
+  #shFrame .island { position: absolute; top: 11px; left: 50%; transform: translateX(-50%);
+    width: 88px; height: 25px; border-radius: 999px; background: #0c0f0e; z-index: 3; }
+  #shFrame .chrome { height: 34px; background: var(--green-dark); display: flex;
+    align-items: center; gap: 7px; padding: 0 13px; }
+  #shFrame .chrome i { width: 10px; height: 10px; border-radius: 50%; background: rgba(255,255,255,.45); }
+
+  #shFrame img { display: block; width: 100%; }
+  /* Tall phone shots are cropped to their top rather than scaled to fit: the
+     part that matters is always the head of the screen, and fitting the whole
+     of a 1646px screenshot into a slide makes every label unreadable. */
+  #shFrame.phone-f .clip { height: 478px; overflow: hidden; }
+  #shFrame.browser-f .clip { height: 420px; overflow: hidden; }
+  #shText { flex: 1; opacity: 0; transform: translateY(20px);
+    transition: opacity .6s ease .2s, transform .8s cubic-bezier(.22,.61,.36,1) .2s; }
+  #shText.in { opacity: 1; transform: none; }
+  #shKick { font-size: 17px; font-weight: 600; letter-spacing: .09em; text-transform: uppercase;
+    color: var(--green); margin: 0 0 12px; }
+  #shHead { margin: 0; font-size: 46px; font-weight: 600; line-height: 1.14; color: var(--green-dark); }
+  #shBody { margin: 16px 0 0; font-size: 23px; line-height: 1.6; color: var(--muted); max-width: 28ch; }
+
+  /* ---- the flow, as an infographic --------------------------------------
+     This replaced a row of five labelled boxes. Boxes named the stages; they
+     did not show any of them happening, so the scene was five nouns read
+     aloud. Each stage now has its own piece of artwork that performs what the
+     stage does, one at a time and near full screen, with a rail underneath
+     saying where you are. The shape of the whole flow is shown at the end,
+     once the parts mean something. */
+  #flow { position: absolute; inset: 0; opacity: 0; transition: opacity .7s ease; }
+  #flow.on { opacity: 1; }
+  #flStep { position: absolute; left: 0; right: 0; top: 150px; height: 400px; }
+  .fl { position: absolute; inset: 0; display: flex; align-items: center;
+    justify-content: center; gap: 54px; opacity: 0; transform: translateY(22px) scale(.97);
+    transition: opacity .5s ease, transform .7s cubic-bezier(.22,.61,.36,1); }
+  .fl.in { opacity: 1; transform: none; }
+  .fl .side { width: 340px; }
+  .fl .side h3 { margin: 0 0 10px; font-size: 40px; font-weight: 600; color: var(--green-dark); }
+  .fl .side p { margin: 0; font-size: 21px; line-height: 1.55; color: var(--muted); }
+  .fl .art { width: 430px; height: 330px; position: relative; display: grid; place-items: center; }
+
+  /* input: the message arrives and is scanned */
+  .fl .msg { width: 360px; background: var(--card); border: 2px solid var(--line);
+    border-radius: 20px; padding: 20px 22px; font-size: 19px; line-height: 1.75;
+    box-shadow: 0 20px 46px -30px rgba(13,69,38,.6); position: relative; overflow: hidden; }
+  .fl .msg .chip { background: #fdecea; color: var(--danger); border-radius: 7px;
+    padding: 1px 6px; font-weight: 600; }
+  .fl .scanline { position: absolute; inset-inline: 0; height: 74px; top: -80px;
+    background: linear-gradient(180deg, transparent, rgba(42,138,81,.30), transparent); }
+  .fl.in .scanline { animation: sweep 2.1s cubic-bezier(.5,0,.5,1) .35s 2; }
+  @keyframes sweep { from { top: -80px; } to { top: 210px; } }
+
+  /* signals: chips land, each with its weight */
+  .fl .sigcol { display: flex; flex-direction: column; gap: 12px; width: 400px; }
+  .fl .sigcol .s { display: flex; align-items: center; gap: 11px; background: var(--card);
+    border: 2px solid var(--line); border-radius: 14px; padding: 11px 15px; font-size: 18px;
+    opacity: 0; transform: translateY(14px) scale(.96); }
+  .fl.in .sigcol .s { animation: land .5s cubic-bezier(.22,.61,.36,1) forwards; }
+  .fl.in .sigcol .s:nth-child(1) { animation-delay: .35s; }
+  .fl.in .sigcol .s:nth-child(2) { animation-delay: .95s; }
+  .fl.in .sigcol .s:nth-child(3) { animation-delay: 1.55s; }
+  .fl.in .sigcol .s:nth-child(4) { animation-delay: 2.15s; }
+  .fl .sigcol .s .w { margin-inline-start: auto; color: var(--danger); font-weight: 600; }
+  .fl .sigcol .s .ic { font-size: 21px; flex: none; }
+  @keyframes land { to { opacity: 1; transform: none; } }
+
+  /* community: reports converge on a match */
+  .fl .flags { position: relative; width: 400px; height: 260px; }
+  .fl .flags .rep { position: absolute; background: var(--card); border: 2px solid var(--line);
+    border-radius: 13px; padding: 9px 13px; font-size: 16px; display: flex; align-items: center;
+    gap: 8px; opacity: 0; }
+  .fl.in .flags .rep { animation: converge .9s cubic-bezier(.3,.7,.4,1) forwards; }
+  .fl .flags .rep:nth-child(1) { inset-inline-start: 0; top: 10px; animation-delay: .4s; }
+  .fl .flags .rep:nth-child(2) { inset-inline-end: 0; top: 62px; animation-delay: .75s; }
+  .fl .flags .rep:nth-child(3) { inset-inline-start: 40px; top: 122px; animation-delay: 1.1s; }
+  @keyframes converge { from { opacity: 0; transform: translateY(26px) scale(.9); }
+                        to { opacity: 1; transform: none; } }
+  .fl .flags .tally { position: absolute; left: 0; right: 0; bottom: 0; text-align: center;
+    font-size: 21px; color: var(--green-dark); font-weight: 600; opacity: 0; }
+  .fl.in .flags .tally { animation: land .6s ease 1.7s forwards; }
+
+  /* score: a gauge that sweeps */
+  .fl .gauge { width: 380px; }
+  .fl .gauge svg { width: 100%; display: block; }
+  .fl .gauge .track { fill: none; stroke: #e2eae5; stroke-width: 18; stroke-linecap: round; }
+  .fl .gauge .val { fill: none; stroke: url(#gg); stroke-width: 18; stroke-linecap: round;
+    stroke-dasharray: 251; stroke-dashoffset: 251; }
+  .fl.in .gauge .val { animation: sweepArc 2.2s cubic-bezier(.25,.7,.35,1) .45s forwards; }
+  @keyframes sweepArc { to { stroke-dashoffset: 21; } }
+  .fl .gauge .num { text-align: center; font-size: 60px; font-weight: 600; color: var(--danger);
+    margin-top: -46px; opacity: 0; }
+  .fl.in .gauge .num { animation: land .6s ease 1.4s forwards; }
+
+  /* verdict: a seal, stamped */
+  .fl .seal { text-align: center; }
+  .fl .seal .ic { font-size: 190px; margin: 0 auto; opacity: 0; transform: scale(1.5); }
+  .fl.in .seal .ic { animation: stamp .55s cubic-bezier(.2,1.5,.4,1) .4s forwards; }
+  @keyframes stamp { to { opacity: 1; transform: scale(1); } }
+  .fl .seal .word { margin-top: 10px; font-size: 34px; font-weight: 600; color: var(--danger);
+    opacity: 0; }
+  .fl.in .seal .word { animation: land .5s ease 1.0s forwards; }
+
+  /* the rail: where you are in the flow */
+  #flRail { position: absolute; left: 0; right: 0; top: 604px; display: flex;
+    justify-content: center; gap: 12px; }
+  #flRail .seg { width: 96px; height: 7px; border-radius: 999px; background: #dbe5df;
+    position: relative; overflow: hidden; }
+  #flRail .seg i { position: absolute; inset: 0; width: 0; background: var(--green);
+    transition: width .5s ease; display: block; }
+  #flRail .seg.done i { width: 100%; }
+  #flRail .lbl { position: absolute; top: 18px; left: 0; right: 0; text-align: center;
+    font-size: 15px; color: var(--faint); }
+
+  /* ---- the moderation flow's artwork -------------------------------------
+     A second set, because these stages are about a thing being held back and
+     then let out, which the first flow's artwork has no way to say. Each one
+     performs its own stage: the report is written and sent, the queue swallows
+     it, a reviewer picks it out, a decision is stamped, the phone receives it. */
+
+  /* reported: a report is written and sent */
+  .fl .repcard { width: 380px; background: var(--card); border: 2px solid var(--line);
+    border-radius: 20px; padding: 20px 22px; box-shadow: 0 20px 46px -30px rgba(13,69,38,.6); }
+  .fl .repcard .r { display: flex; justify-content: space-between; align-items: center;
+    padding: 11px 0; border-bottom: 1px solid var(--line); font-size: 18px; opacity: 0; }
+  .fl .repcard .r span { color: var(--faint); }
+  .fl .repcard .r b { font-weight: 600; }
+  .fl.in .repcard .r { animation: land .45s ease forwards; }
+  .fl.in .repcard .r:nth-child(1) { animation-delay: .35s; }
+  .fl.in .repcard .r:nth-child(2) { animation-delay: .95s; }
+  .fl .repcard .send { margin-top: 16px; text-align: center; background: var(--green-dark);
+    color: #fff; border-radius: 999px; padding: 12px; font-weight: 600; font-size: 18px;
+    opacity: 0; }
+  .fl.in .repcard .send { animation: press .7s cubic-bezier(.3,1.4,.5,1) 1.7s forwards; }
+  @keyframes press { 0% { opacity: 0; transform: scale(.94); }
+                     55% { opacity: 1; transform: scale(1.05); }
+                     100% { opacity: 1; transform: scale(1); } }
+
+  /* pending: it drops into a queue and is held there, seen by nobody */
+  .fl .queue { width: 400px; position: relative; }
+  .fl .queue .q { background: var(--card); border: 2px solid var(--line); border-radius: 14px;
+    padding: 13px 16px; margin-bottom: 10px; font-size: 17px; color: var(--faint);
+    display: flex; align-items: center; gap: 10px; }
+  .fl .queue .q.fresh { border-color: var(--gold); color: var(--ink); font-weight: 600;
+    opacity: 0; transform: translateY(-34px); }
+  .fl.in .queue .q.fresh { animation: drop .7s cubic-bezier(.3,1.2,.5,1) .5s forwards; }
+  @keyframes drop { to { opacity: 1; transform: none; } }
+  .fl .queue .badge { margin-inline-start: auto; font-size: 14px; background: #fbf1de;
+    color: #b5811a; border-radius: 999px; padding: 3px 11px; font-weight: 600; }
+  .fl .queue .hid { margin-top: 16px; text-align: center; font-size: 19px; color: var(--muted);
+    opacity: 0; display: flex; align-items: center; justify-content: center; gap: 9px; }
+  .fl.in .queue .hid { animation: land .6s ease 1.5s forwards; }
+  .fl .queue .hid .ic { font-size: 22px; }
+
+  /* reviewed: a moderator picks it out of the console */
+  .fl .console { width: 410px; background: var(--card); border: 2px solid var(--line);
+    border-radius: 18px; padding: 12px; box-shadow: 0 20px 46px -30px rgba(13,69,38,.6);
+    position: relative; }
+  .fl .console .row { padding: 13px 14px; border-radius: 11px; font-size: 17px;
+    display: flex; align-items: center; gap: 10px; color: var(--faint); }
+  .fl .console .row.target { color: var(--ink); font-weight: 600; }
+  /* The focus ring carries no size or position of its own: its box is measured
+     off the row it points at. It used to carry a 48px height and two guessed
+     `top` values, neither matching a row that is really 51px tall.
+     It is `.focus-ring`, not `.ring`, because the score meter already owns a
+     global `.ring` that sets `transform: translateY(14px)`. Sharing the name
+     inherited that nudge, so a correctly measured `top: 63px` rendered at 79. */
+  .fl .console .focus-ring { position: absolute; box-sizing: border-box;
+    border: 2px solid var(--green); border-radius: 11px; opacity: 0;
+    background: rgba(42,138,81,.07);
+    transition: top .75s cubic-bezier(.3,.7,.4,1), height .75s cubic-bezier(.3,.7,.4,1),
+      opacity .45s ease; }
+  .fl .console .focus-ring.shown { opacity: 1; }
+
+  /* approved: the decision is made and stamped */
+  .fl .decide { display: flex; gap: 16px; align-items: center; }
+  .fl .decide .btn { border-radius: 999px; padding: 15px 30px; font-size: 20px; font-weight: 600;
+    border: 2px solid var(--line); background: var(--card); color: var(--muted); opacity: 0; }
+  .fl.in .decide .btn { animation: land .45s ease forwards; }
+  .fl.in .decide .btn:nth-child(1) { animation-delay: .4s; }
+  .fl.in .decide .btn:nth-child(2) { animation-delay: .6s; }
+  .fl .decide .btn.yes { position: relative; }
+  .fl.in .decide .btn.yes { animation: chosen .6s cubic-bezier(.3,1.4,.5,1) 1.3s forwards; }
+  @keyframes chosen { to { opacity: 1; transform: scale(1.06);
+    background: #eaf5ee; border-color: var(--green); color: var(--green-dark); } }
+  .fl.in .decide .btn.no { animation: fadeOut .6s ease 1.4s forwards; }
+  @keyframes fadeOut { to { opacity: .32; } }
+
+  /* blocklist: it reaches the handset */
+  .fl .sync { width: 300px; }
+  .fl .sync .head { display: flex; align-items: center; gap: 10px; justify-content: center;
+    font-size: 18px; color: var(--muted); margin-bottom: 14px; opacity: 0; }
+  .fl.in .sync .head { animation: land .5s ease .3s forwards; }
+  .fl .sync .head .ic { font-size: 22px; animation: spin 2.4s linear infinite; }
+  .fl .sync .list { background: var(--card); border: 2px solid var(--line); border-radius: 16px;
+    padding: 10px; }
+  .fl .sync .e { padding: 11px 13px; font-size: 17px; color: var(--faint);
+    display: flex; align-items: center; gap: 9px; }
+  .fl .sync .e.new { background: #eaf5ee; border-radius: 10px; color: var(--green-dark);
+    font-weight: 600; opacity: 0; transform: translateY(-18px); }
+  .fl.in .sync .e.new { animation: drop .7s cubic-bezier(.3,1.2,.5,1) 1.1s forwards; }
+</style>
+</head>
+<body>
+
+<div id="sting"><div class="wrap">
+  <div class="glow"></div>
+  <svg viewBox="0 0 64 64" aria-hidden="true">
+    <defs><linearGradient id="sh" x1="0.1" y1="0" x2="0.9" y2="1">
+      <stop offset="0" stop-color="#2a8a51"/><stop offset="1" stop-color="#0d4526"/></linearGradient></defs>
+    <path d="M32 3.5 L57.5 12 V31.5 C57.5 46.8 47.2 57.4 32 61.5 C16.8 57.4 6.5 46.8 6.5 31.5 V12 Z" fill="url(#sh)"/>
+    <path class="sh-stem" d="M28.8 52.5 C26.2 43 27 32.6 33.4 23.4" stroke="#f2fbf5" stroke-width="3.2" fill="none" stroke-linecap="round"/>
+    <g class="sh-leaf" fill="#8ed3a8"><path d="M28.4 46.6 C20.8 47 15.6 42.6 14.3 34.8 C22.1 34.6 27.4 39 28.4 46.6 Z"/>
+      <path d="M30.2 35.2 C23.6 34.2 19.6 29.4 19.6 22.6 C26.3 23.8 30.1 28.5 30.2 35.2 Z"/></g>
+    <g class="sh-leaf" fill="#d3edde"><path d="M30 46.8 C37.4 45.4 41.8 40.2 41.8 32.8 C34.7 34.6 30.4 39.5 30 46.8 Z"/>
+      <path d="M32.1 34.6 C38.5 32.6 42 27.2 41.4 20.4 C35.1 22.8 31.9 27.9 32.1 34.6 Z"/></g>
+    <circle class="sh-fruit" cx="34.6" cy="19.4" r="3.4" fill="#f4c95d"/>
+  </svg>
+  <div class="word" data-ar="أمان" data-en="Aman"></div>
+  <div class="word-ar" data-ar="Aman" data-en="أمان"></div>
+  <div class="rule"></div>
+  <div class="tag" data-ar="حماية المستخدم الفلسطيني من الاحتيال الرقمي"
+       data-en="Protecting Palestinian users from digital fraud"></div>
+</div></div>
+
+<div id="scene" class="scene">
+  <div id="sctitle" class="stage title"><h1></h1><p class="sub"></p></div>
+  <div id="scbody" class="stage"></div>
+  <div id="scfoot" class="stage foot"><div class="pill"></div></div>
+</div>
+
+<div id="token"></div>
+
+<div id="illus">
+  <div id="ilTitle" class="stage title"><h1></h1><p class="sub"></p></div>
+  <div class="phone" id="ilPhone">
+    <div class="screen">
+      <div class="island"></div>
+      <div class="bar" id="ilFrom"></div>
+      <div class="thread"><div class="bubble" id="ilMsg"></div></div>
+    </div>
+  </div>
+  <div class="sigs" id="ilSigs"></div>
+  <div class="ring" id="ilRing">
+    <div><span class="n" id="ilScore">0</span><span class="of"> / 100</span></div>
+    <div class="meter">
+      <div class="track"><div class="fill" id="ilFill"></div></div>
+      <div class="ticks">
+        <span style="inset-inline-start:0">0</span>
+        <span style="inset-inline-start:40%">40</span>
+        <span style="inset-inline-start:70%">70</span>
+        <span style="inset-inline-start:100%">100</span>
+      </div>
+      <div class="band" id="ilBand"></div>
+    </div>
+    <div class="verdict-pill" id="ilVerdict"></div>
+  </div>
+</div>
+
+<div id="focus">
+  <div id="fRow">
+    <div id="fArt"></div>
+    <div id="fText">
+      <p id="fKick"></p>
+      <h2 id="fHead"></h2>
+      <p id="fBody"></p>
+    </div>
+  </div>
+</div>
+
+<div id="stack">
+  <div id="stTitle" class="stage title"><h1></h1><p class="sub"></p></div>
+  <div id="stGroups"></div>
+</div>
+
+<div id="road">
+  <div id="rdTitle" class="stage title"><h1></h1><p class="sub"></p></div>
+  <div id="rdCols">
+    <div class="side done"><h4 id="rdDoneH"></h4><div id="rdDone"></div></div>
+    <div class="side next"><h4 id="rdNextH"></h4><div id="rdNext"></div></div>
+  </div>
+</div>
+
+<div id="shot">
+  <div id="shRow">
+    <div id="shFrame"></div>
+    <div id="shText">
+      <p id="shKick"></p>
+      <h2 id="shHead"></h2>
+      <p id="shBody"></p>
+    </div>
+  </div>
+</div>
+
+<div id="flow">
+  <div id="flTitle" class="stage title"><h1></h1><p class="sub"></p></div>
+  <div id="flStep"></div>
+  <div id="flRail"></div>
+</div>
+
+<script src="icons.js"></script>
+<script>
+(function () {
+  'use strict';
+  const lang = new URLSearchParams(location.search).get('lang') === 'en' ? 'en' : 'ar';
+  document.documentElement.lang = lang;
+  document.documentElement.dir = lang === 'en' ? 'ltr' : 'rtl';
+  for (const el of document.querySelectorAll('[data-ar]')) el.textContent = el.dataset[lang];
+
+  const sting = document.getElementById('sting');
+  const scene = document.getElementById('scene');
+  const body = document.getElementById('scbody');
+  const illus = document.getElementById('illus');
+  const focus = document.getElementById('focus');
+  const stack = document.getElementById('stack');
+  const road = document.getElementById('road');
+  const shot = document.getElementById('shot');
+  const flow = document.getElementById('flow');
+  const ALL = [scene, illus, focus, stack, road, shot, flow];
+  const on = id => document.getElementById(id).classList.add('in');
+  const off = id => document.getElementById(id).classList.remove('in');
+  const pick = v => (v && typeof v === 'object') ? (v[lang] || v.en) : v;
+
+  /** Every scene begins the same way: mark to the corner, heading, clean body. */
+  function begin(s, cls) {
+    sting.classList.add('corner');
+    ALL.forEach((el) => el.classList.remove('on'));
+    scene.classList.add('on');
+    off('sctitle'); off('scbody'); off('scfoot');
+    document.querySelector('#sctitle h1').textContent = pick(s.title) || '';
+    document.querySelector('#sctitle .sub').textContent = pick(s.subtitle) || '';
+    document.querySelector('#scfoot .pill').textContent = pick(s.foot) || '';
+    body.className = 'stage ' + cls;
+    body.innerHTML = '';
+    return (t, key, dflt, fn) => setTimeout(fn, Math.max(0, (t[key] ?? dflt)) * 1000);
+  }
+
+  window.__logo = () => { sting.classList.add('go'); };
+
+  /**
+   * Cards side by side, each lit as it is named. For things that are parallel
+   * and not sequential: the four checkers are four doors into the same answer,
+   * not four steps.
+   */
+  window.__cards = (s = {}) => {
+    const t = s.at || {}, at = begin(s, 'cards');
+    (s.items || []).forEach((it, i) => {
+      const el = document.createElement('div');
+      el.className = 'c'; el.id = 'c' + i;
+      el.innerHTML = (it.n !== undefined
+          ? `<div class="box"><span class="n">${it.n}</span><h3>${pick(it.name)}</h3><p>${pick(it.note) || ''}</p></div>`
+          : `<div class="box"><div class="ico">${window.icon(it.icon)}</div>` +
+            `<h3>${pick(it.name)}</h3><p>${pick(it.note) || ''}</p></div>`);
+      body.appendChild(el);
+    });
+    at(t, 'title', 0.0, () => on('sctitle'));
+    at(t, 'body', 0.7, () => on('scbody'));
+    (s.items || []).forEach((it, i) => {
+      at(t, 'i' + i, 1.1 + i * 1.5, () => {
+        const el = document.getElementById('c' + i);
+        el.classList.add('in');
+        [...body.children].forEach(o => o.classList.remove('lit'));
+        el.classList.add('lit');
+      });
+    });
+    at(t, 'settle', 1.1 + (s.items || []).length * 1.5 + .9,
+       () => [...body.children].forEach(o => o.classList.remove('lit')));
+    if (s.foot) at(t, 'foot', 1.1 + (s.items || []).length * 1.5 + 1.2, () => on('scfoot'));
+  };
+
+  /**
+   * A chain, for the things that really are ordered: what a check does to an
+   * input, and what a report passes through before anyone else sees it.
+   */
+  window.__chain = (s = {}) => {
+    const t = s.at || {}, at = begin(s, 'chain');
+    (s.stages || []).forEach((st, i) => {
+      if (i) { const a = document.createElement('span'); a.className = 'arrow'; a.innerHTML = '&#10132;'; body.appendChild(a); }
+      const n = document.createElement('div');
+      n.className = 'node'; n.id = 'n' + i;
+      n.innerHTML = `<div class="box"><span class="num">` +
+        (st.icon ? window.icon(st.icon) : (i + 1)) + `</span>` +
+        `<h3>${pick(st.name)}</h3><p>${pick(st.note) || ''}</p></div>`;
+      body.appendChild(n);
+    });
+    const nodeCount = (s.stages || []).length;
+    const step = s.step ?? 1.8;          // seconds a node is held before the next
+    at(t, 'title', 0.0, () => on('sctitle'));
+    at(t, 'body', 0.7, () => {
+      on('scbody');
+      const kids = [...body.children];
+      const nodes = kids.filter((k) => k.classList.contains('node'));
+      // Measured here, before the first camera move, while the stage is still
+      // at scale 1.
+      measure(nodes);
+      nodes.forEach((n, i) => setTimeout(() => {
+        const idx = kids.indexOf(n);
+        if (idx > 0) kids[idx - 1].classList.add('in');
+        n.classList.add('in');
+        kids.forEach((o) => o.classList.remove('lit'));
+        n.classList.add('lit');
+        // The token lives outside the transformed scene, so a camera move
+        // leaves it stranded mid-air. It also has nothing left to say once the
+        // camera is the thing pointing at the current node, so it is only used
+        // on chains filmed wide.
+        if (s.camera === false && s.token !== false) moveToken(n);
+        // Close on the node being spoken about. A five node chain drawn to fit
+        // the stage puts every label at 17px, which is unreadable on a
+        // projector and wasted on everyone.
+        if (s.camera !== false) {
+          cameraTo(i, s.zoom ?? 1.55, 900);
+          // The heading sits above the frame once the camera is in, where it
+          // shows as a sliver of clipped type along the top edge. It comes
+          // back when the camera pulls out.
+          if (i === 0) off('sctitle');
+        }
+      }, i * step * 1000));
+    });
+    // Then pull back and hold the whole chain, so the last thing seen is the
+    // shape rather than the final node.
+    if (s.camera !== false) {
+      at(t, 'wide', 0.7 + nodeCount * step + 0.4, () => { cameraWide(1500); on('sctitle'); });
+    }
+    if (s.foot) at(t, 'foot', 0.7 + nodeCount * step + 1.4, () => on('scfoot'));
+  };
+
+  /**
+   * Put the travelling dot on a node. Measured from the node's own box rather
+   * than computed from the layout, so it stays right whatever the chain holds.
+   */
+  const token = document.getElementById('token');
+  function moveToken(node) {
+    const box = node.querySelector('.box').getBoundingClientRect();
+    token.style.left = (box.left + box.width / 2 - 9) + 'px';
+    token.style.top = (box.top - 22) + 'px';
+    token.classList.add('on');
+  }
+
+  /**
+   * One real message, and what the platform reads in it.
+   *
+   * The rest of the film describes the product; this shows it working, which
+   * is the part an audience remembers. The signals arrive one at a time and
+   * the score counts up as they land, so the number is visibly the sum of the
+   * reasons rather than a verdict handed down.
+   */
+  window.__scam = (s = {}) => {
+    const t = s.at || {};
+    // Same (t, key, default, fn) shape begin() hands the other scenes. It was
+    // briefly (key, default, fn) here while every call passed four arguments,
+    // so fn was a number, setTimeout did nothing, and the scene built its whole
+    // DOM and then revealed none of it: a blank stage with no error anywhere.
+    const at = (tt, key, dflt, fn) =>
+      setTimeout(fn, Math.max(0, (tt[key] ?? dflt)) * 1000);
+    sting.classList.add('corner');
+    ALL.forEach((el) => el.classList.remove('on'));
+    illus.classList.add('on');
+    document.querySelector('#ilTitle h1').textContent = pick(s.title) || '';
+    document.querySelector('#ilTitle .sub').textContent = pick(s.subtitle) || '';
+    document.getElementById('ilFrom').textContent = pick(s.from) || '';
+    document.getElementById('ilMsg').textContent = pick(s.message) || '';
+    const sigs = document.getElementById('ilSigs');
+    sigs.innerHTML = '';
+    (s.signals || []).forEach((g, i) => {
+      const el = document.createElement('div');
+      el.className = 'sig'; el.id = 'sig' + i;
+      el.innerHTML = window.icon(g.icon) + `<b>${pick(g.text)}</b>` +
+        `<span class="w">+${g.weight}</span>`;
+      sigs.appendChild(el);
+    });
+    const pill = document.getElementById('ilVerdict');
+    pill.innerHTML = `<span class="spin"></span><span>${pick(s.working) || 'Checking'}</span>`;
+    document.getElementById('ilRing').style.removeProperty('--band');
+    at(t, 'title', 0.0, () => on('ilTitle'));
+    at(t, 'phone', 0.6, () => on('ilPhone'));
+    at(t, 'message', 1.3, () => on('ilMsg'));
+    let running = 0;
+    (s.signals || []).forEach((g, i) => {
+      at(t, 's' + i, 2.4 + i * 1.35, () => {
+        on('sig' + i);
+        running += g.weight;
+        countTo(running);
+      });
+    });
+    at(t, 'verdict', 2.4 + (s.signals || []).length * 1.35 + 0.6, () => {
+      pill.innerHTML = window.icon('danger') + `<span>${pick(s.verdict) || ''}</span>`;
+      on('ilRing');
+    });
+  };
+
+  /** Count the score up rather than set it, so the arithmetic is visible. */
+  let counter = null;
+  const BANDS = [
+    { upTo: 39, colour: '#2f8f4e', tint: '#e8f4ec',
+      en: 'Safe: no known indicator found', ar: 'آمن: لا مؤشر معروف' },
+    { upTo: 69, colour: '#b5811a', tint: '#fbf1de',
+      en: 'Suspicious: enough to stop and check', ar: 'مشبوه: يستحق التوقف' },
+    { upTo: 100, colour: '#b3261e', tint: '#fdecea',
+      en: 'Dangerous: act on none of it', ar: 'خطر: لا تتعامل معه' },
+  ];
+  function countTo(target) {
+    const el = document.getElementById('ilScore');
+    const fill = document.getElementById('ilFill');
+    const band = document.getElementById('ilBand');
+    document.getElementById('ilRing').classList.add('in');
+    clearInterval(counter);
+    let n = Number(el.textContent) || 0;
+    counter = setInterval(() => {
+      n += Math.max(1, Math.ceil((target - n) / 6));
+      if (n >= target) { n = target; clearInterval(counter); }
+      el.textContent = n;
+      // The bar is the point of the meter: a number alone says how much, and
+      // a bar against marked thresholds says how much of what.
+      fill.style.width = Math.min(100, n) + '%';
+      const b = BANDS.find((x) => n <= x.upTo) || BANDS[2];
+      band.textContent = pick(b);
+      // The pill climbs with the bar rather than waiting for the end, so the
+      // colour is itself part of the reading.
+      const ring = document.getElementById('ilRing');
+      ring.style.setProperty('--band', b.colour);
+      ring.style.setProperty('--band-bg', b.tint);
+    }, 45);
+  }
+
+  /** Light one node of the current chain, on the word that names it. */
+  window.__lit = (i) => {
+    [...body.children].forEach(o => o.classList.remove('lit'));
+    const n = document.getElementById('n' + i);
+    if (n) { n.classList.add('in'); n.classList.add('lit'); }
+  };
+
+  /** The verdict the product exists to produce, under whatever is on stage. */
+  window.__verdict = (s = {}) => {
+    const el = document.createElement('div');
+    el.className = 'stage verdict'; el.id = 'vd';
+    el.innerHTML = `<div class="v"><span>${pick(s.label)}</span>` +
+      `<span class="score">${s.score}</span></div>`;
+    scene.appendChild(el);
+    requestAnimationFrame(() => on('vd'));
+  };
+
+  /**
+   * The camera.
+   *
+   * Node centres are measured once, while the stage is untransformed, and kept.
+   * Measuring during a move would read back coordinates that already have the
+   * current transform baked into them, and each move would compound the last.
+   *
+   * With the origin at the stage centre, a point p lands at C + z(p - C) + t,
+   * so bringing p to the centre means t = -z(p - C). That is the whole of it.
+   */
+  const STAGE = { w: 1280, h: 720 };
+  let marks = [];
+  function measure(els) {
+    marks = els.map((el) => {
+      const r = el.getBoundingClientRect();
+      return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
+    });
+  }
+  function cameraTo(i, z = 1.55, ms = 900) {
+    const host = ALL.find((e) => e.classList.contains('on'));
+    const m = marks[i];
+    if (!host || !m) return;
+    const dx = -(z * (m.x - STAGE.w / 2));
+    const dy = -(z * (m.y - STAGE.h / 2));
+    host.style.transition = `transform ${ms}ms cubic-bezier(.4,0,.25,1)`;
+    host.style.transformOrigin = '50% 50%';
+    host.style.transform = `translate(${dx}px, ${dy}px) scale(${z})`;
+  }
+  function cameraWide(ms = 1400) {
+    const host = ALL.find((e) => e.classList.contains('on'));
+    if (!host) return;
+    host.style.transition = `transform ${ms}ms cubic-bezier(.3,0,.3,1)`;
+    host.style.transform = 'translate(0px, 0px) scale(1)';
+  }
+
+  /**
+   * A slow push on whatever is on stage.
+   *
+   * Called after a scene has arrived, so the movement reads as the camera
+   * settling rather than the content sliding in. Kept small: past about 1.06
+   * a full-frame push starts to feel like a zoom rather than a breath.
+   */
+  window.__cine = ({ to = 1.05, ms = 9000, origin = '50% 50%' } = {}) => {
+    const el = ALL.find((e) => e.classList.contains('on'));
+    if (!el) return;
+    el.classList.add('cine');
+    el.style.transitionDuration = ms + 'ms';
+    el.style.transformOrigin = origin;
+    requestAnimationFrame(() => { el.style.transform = `scale(${to})`; });
+  };
+  function resetCine() {
+    ALL.forEach((el) => { el.classList.remove('cine'); el.style.transform = ''; });
+  }
+
+  /**
+   * One point, full screen: an illustration and a single sentence.
+   *
+   * This replaces the row of three cards. Three cards land together and ask
+   * the viewer to read all three while the narrator is still on the first;
+   * one point at a time lets the picture carry the line being spoken.
+   */
+  window.__focus = (s = {}) => {
+    const t = s.at || {};
+    const at = (tt, key, dflt, fn) => setTimeout(fn, Math.max(0, (tt[key] ?? dflt)) * 1000);
+    sting.classList.add('corner');
+    ALL.forEach((el) => el.classList.remove('on'));
+    focus.classList.add('on');
+    document.getElementById('fArt').innerHTML = window.icon(s.icon);
+    document.getElementById('fKick').textContent = pick(s.kicker) || '';
+    document.getElementById('fHead').textContent = pick(s.heading) || '';
+    document.getElementById('fBody').textContent = pick(s.body) || '';
+    off('fArt'); off('fText');
+    at(t, 'art', 0.0, () => on('fArt'));
+    at(t, 'text', 0.45, () => on('fText'));
+    at(t, 'cine', 1.1, () => window.__cine({ to: 1.05, ms: (s.cineMs ?? 9000) }));
+  };
+
+  /**
+   * The stack, in the groups a reader already thinks in.
+   *
+   * Real brand marks rather than a chip per name: an audience recognises the
+   * logos faster than it reads the words beside them.
+   */
+  window.__stack = (s = {}) => {
+    const t = s.at || {};
+    const at = (tt, key, dflt, fn) => setTimeout(fn, Math.max(0, (tt[key] ?? dflt)) * 1000);
+    sting.classList.add('corner');
+    ALL.forEach((el) => el.classList.remove('on'));
+    stack.classList.add('on');
+    document.querySelector('#stTitle h1').textContent = pick(s.title) || '';
+    document.querySelector('#stTitle .sub').textContent = pick(s.subtitle) || '';
+    const holder = document.getElementById('stGroups');
+    holder.innerHTML = '';
+    (s.groups || []).forEach((g, gi) => {
+      const el = document.createElement('div');
+      el.className = 'grp'; el.id = 'grp' + gi;
+      el.innerHTML = `<h4>${pick(g.name)}</h4><div class="box">` +
+        g.items.map((it, ii) =>
+          `<div class="chip" id="chip${gi}_${ii}">${window.logo(it.logo)}<span>${it.label}</span></div>`
+        ).join('') + '</div>';
+      holder.appendChild(el);
+    });
+    off('stTitle');
+    at(t, 'title', 0.0, () => on('stTitle'));
+    (s.groups || []).forEach((g, gi) => {
+      at(t, 'g' + gi, 0.8 + gi * 1.15, () => {
+        on('grp' + gi);
+        g.items.forEach((_, ii) => setTimeout(() => on(`chip${gi}_${ii}`), ii * 130));
+      });
+    });
+  };
+
+  /** What is built, and what comes next. Two columns, arriving in order. */
+  window.__road = (s = {}) => {
+    const t = s.at || {};
+    const at = (tt, key, dflt, fn) => setTimeout(fn, Math.max(0, (tt[key] ?? dflt)) * 1000);
+    sting.classList.add('corner');
+    ALL.forEach((el) => el.classList.remove('on'));
+    road.classList.add('on');
+    document.querySelector('#rdTitle h1').textContent = pick(s.title) || '';
+    document.querySelector('#rdTitle .sub').textContent = pick(s.subtitle) || '';
+    document.getElementById('rdDoneH').innerHTML =
+      window.icon('approved') + (pick(s.doneLabel) || 'Done');
+    document.getElementById('rdNextH').innerHTML =
+      window.icon('sparkle') + (pick(s.nextLabel) || 'Next');
+    const fill = (id, items, kind) => {
+      const h = document.getElementById(id); h.innerHTML = '';
+      items.forEach((it, i) => {
+        const el = document.createElement('div');
+        // Prefixed: __chain names its nodes n0..n4, and an unprefixed 'n' + i
+        // here resolved to a chain node left in the DOM from an earlier scene,
+        // so the Next column built itself and was never revealed.
+        el.className = 'item'; el.id = 'rd' + kind + i;
+        el.innerHTML = window.icon(kind === 'd' ? 'approved' : 'sparkle') +
+          `<span>${pick(it)}</span>`;
+        h.appendChild(el);
+      });
+    };
+    fill('rdDone', s.done || [], 'd');
+    fill('rdNext', s.next || [], 'n');
+    off('rdTitle');
+    at(t, 'title', 0.0, () => on('rdTitle'));
+    at(t, 'done', 0.8, () => (s.done || []).forEach((_, i) => setTimeout(() => on('rdd' + i), i * 380)));
+    at(t, 'next', 0.8 + (s.done || []).length * 0.38 + 0.9,
+       () => (s.next || []).forEach((_, i) => setTimeout(() => on('rdn' + i), i * 420)));
+  };
+
+  /**
+   * A real screen, in a device frame.
+   *
+   * The drawn scenes carry the shape of the system; this carries the proof
+   * that it runs. Cropped to the head of the screen rather than scaled to fit,
+   * because a whole 1646px phone screenshot shrunk onto a slide is a picture
+   * of something rather than a thing anyone can read.
+   */
+  window.__shot = (s = {}) => {
+    const t = s.at || {};
+    const at = (tt, key, dflt, fn) => setTimeout(fn, Math.max(0, (tt[key] ?? dflt)) * 1000);
+    sting.classList.add('corner');
+    ALL.forEach((el) => el.classList.remove('on'));
+    shot.classList.add('on');
+    const frame = document.getElementById('shFrame');
+    const phone = s.device !== 'browser';
+    frame.className = phone ? 'phone-f' : 'browser-f';
+    frame.innerHTML = '<div class="dev">' +
+      (phone ? '<div class="island"></div>'
+             : '<div class="chrome"><i></i><i></i><i></i></div>') +
+      `<div class="clip"><img src="${s.src}" alt=""></div></div>`;
+    document.getElementById('shKick').textContent = pick(s.kicker) || '';
+    document.getElementById('shHead').textContent = pick(s.heading) || '';
+    document.getElementById('shBody').textContent = pick(s.body) || '';
+    off('shFrame'); off('shText'); off('flTitle');
+    at(t, 'frame', 0.0, () => on('shFrame'));
+    at(t, 'text', 0.5, () => on('shText'));
+    at(t, 'cine', 1.2, () => window.__cine({ to: 1.05, ms: (s.cineMs ?? 8000) }));
+  };
+
+  /**
+   * The artwork for each stage of the flow.
+   *
+   * Each is a small scene that performs its stage rather than labelling it:
+   * the message is swept by a scanner, the signals land one at a time with
+   * their weights, the reports converge on a tally, the gauge sweeps, the seal
+   * stamps. All of it is CSS animation keyed off the panel gaining `in`, so
+   * the timing lives beside the drawing rather than in the film script.
+   */
+  const FLOW_ART = {
+    input: () =>
+      `<div class="msg"><div class="scanline"></div>` +
+      `مبروك! ربحت 5000 شيكل من جوّال. لاستلام جائزتك أرسل رقم بطاقتك ورمز التحقق: ` +
+      `<span class="chip">jawwal-prize.tk</span></div>`,
+    signals: () =>
+      `<div class="sigcol">` +
+      [['link', 'Lookalike brand', 30], ['danger', 'Fraud-heavy TLD', 22],
+       ['message', 'Prize wording', 20], ['siren', 'Asks for an OTP', 20]]
+        .map(([ic, t, w]) =>
+          `<div class="s">${window.icon(ic)}<span>${t}</span><span class="w">+${w}</span></div>`)
+        .join('') + `</div>`,
+    community: () =>
+      `<div class="flags">` +
+      [['Reported 3 days ago', 'report'], ['Same domain, other number', 'report'],
+       ['Approved by a moderator', 'approved']]
+        .map(([t, ic]) => `<div class="rep">${window.icon(ic)}<span>${t}</span></div>`).join('') +
+      `<div class="tally">12 approved reports match</div></div>`,
+    score: () =>
+      `<div class="gauge"><svg viewBox="0 0 200 124">` +
+      `<defs><linearGradient id="gg" x1="0" y1="0" x2="1" y2="0">` +
+      `<stop offset="0" stop-color="#4aa564"/><stop offset=".52" stop-color="#d9a23a"/>` +
+      `<stop offset="1" stop-color="#b3261e"/></linearGradient></defs>` +
+      `<path class="track" d="M20,110 A80,80 0 0,1 180,110"/>` +
+      `<path class="val" d="M20,110 A80,80 0 0,1 180,110"/></svg>` +
+      `<div class="num">92</div></div>`,
+    verdict: () =>
+      `<div class="seal">${window.icon('danger')}<div class="word">Dangerous</div></div>`,
+
+    // ---- the moderation flow ----
+    reported: () =>
+      `<div class="repcard">` +
+      `<div class="r"><span>Number</span><b>0599 000 017</b></div>` +
+      `<div class="r"><span>Reason</span><b>Fake Jawwal prize SMS</b></div>` +
+      `<div class="send">Report it</div></div>`,
+    pending: () =>
+      `<div class="queue">` +
+      `<div class="q">Older report<span class="badge">Pending</span></div>` +
+      `<div class="q">Older report<span class="badge">Pending</span></div>` +
+      `<div class="q fresh">0599 000 017<span class="badge">Pending</span></div>` +
+      `<div class="hid">${window.icon('hidden')}<span>Visible to nobody yet</span></div></div>`,
+    reviewed: () =>
+      `<div class="console"><div class="focus-ring"></div>` +
+      `<div class="row">0598 114 220</div>` +
+      `<div class="row target">0599 000 017</div>` +
+      `<div class="row">jawwal-prize.tk</div></div>`,
+    approved: () =>
+      `<div class="decide">` +
+      `<div class="btn yes">Approve</div>` +
+      `<div class="btn no">Refuse</div></div>`,
+    blocklist: () =>
+      `<div class="sync">` +
+      `<div class="head">${window.icon('sync')}<span>Syncing to the phone</span></div>` +
+      `<div class="list">` +
+      `<div class="e">0598 114 220</div>` +
+      `<div class="e new">0599 000 017</div>` +
+      `<div class="e">0569 771 004</div></div></div>`,
+  };
+
+  /**
+   * The flow, one stage at a time.
+   *
+   * Panels are built up front and revealed in turn; the previous one is left
+   * in place behind rather than removed, so a stage that runs long does not
+   * leave a hole while the next is still arriving.
+   */
+  window.__flow = (s = {}) => {
+    const t = s.at || {};
+    const at = (tt, key, dflt, fn) => setTimeout(fn, Math.max(0, (tt[key] ?? dflt)) * 1000);
+    sting.classList.add('corner');
+    ALL.forEach((el) => el.classList.remove('on'));
+    flow.classList.add('on');
+    document.querySelector('#flTitle h1').textContent = pick(s.title) || '';
+    document.querySelector('#flTitle .sub').textContent = pick(s.subtitle) || '';
+
+    const host = document.getElementById('flStep');
+    const rail = document.getElementById('flRail');
+    host.innerHTML = ''; rail.innerHTML = '';
+    const steps = s.steps || [];
+    steps.forEach((st, i) => {
+      const el = document.createElement('div');
+      el.className = 'fl'; el.id = 'fl' + i;
+      el.innerHTML = `<div class="art">${(FLOW_ART[st.key] || (() => ''))()}</div>` +
+        `<div class="side"><h3>${pick(st.name)}</h3><p>${pick(st.note) || ''}</p></div>`;
+      host.appendChild(el);
+      const seg = document.createElement('div');
+      seg.className = 'seg'; seg.id = 'seg' + i;
+      seg.innerHTML = '<i></i>';
+      rail.appendChild(seg);
+    });
+
+    off('flTitle');
+    at(t, 'title', 0.0, () => on('flTitle'));
+    const step = s.step ?? 5.0;
+    steps.forEach((_, i) => {
+      at(t, 'p' + i, 0.8 + i * step, () => {
+        steps.forEach((__, j) => document.getElementById('fl' + j).classList.toggle('in', j === i));
+        document.getElementById('seg' + i).classList.add('done');
+        // The reviewer's focus ring slides from the first row to the reported
+        // one. That is a class change rather than a keyframe, so it cannot
+        // live in the stylesheet beside the rest of the animation.
+        const con = document.querySelector('#fl' + i + ' .console');
+        if (con) {
+          const ring = con.querySelector('.focus-ring');
+          const rows = [...con.querySelectorAll('.row')];
+          // offsetTop/offsetLeft are relative to the console, which is the
+          // positioned ancestor, so these need no arithmetic about padding or
+          // borders: they are already the numbers the ring wants.
+          const place = (row) => {
+            ring.style.top = row.offsetTop + 'px';
+            ring.style.height = row.offsetHeight + 'px';
+            ring.style.left = row.offsetLeft + 'px';
+            ring.style.width = row.offsetWidth + 'px';
+          };
+          place(rows[0]);
+          setTimeout(() => ring.classList.add('shown'), 600);
+          const target = con.querySelector('.row.target') || rows[1];
+          setTimeout(() => place(target), 1600);
+        }
+      });
+    });
+  };
+
+  /** Back to a clean stage between scenes. */
+  window.__clear = () => {
+    resetCine();
+    ALL.forEach((el) => { el.style.transition = ''; el.style.transform = ''; });
+    marks = [];
+    off('shFrame'); off('shText');
+    off('sctitle'); off('scbody'); off('scfoot');
+    off('fArt'); off('fText'); off('stTitle'); off('rdTitle');
+    ALL.forEach((el) => el.classList.remove('on'));
+    ['ilTitle', 'ilPhone', 'ilMsg', 'ilRing'].forEach(off);
+    document.getElementById('ilScore').textContent = '0';
+    token.classList.remove('on');
+    const v = document.getElementById('vd'); if (v) v.remove();
+  };
+})();
+</script>
+</body>
+</html>
