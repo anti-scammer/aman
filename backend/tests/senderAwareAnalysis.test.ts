@@ -1,3 +1,4 @@
+import { env } from 'cloudflare:workers';
 import { describe, expect, it } from 'vitest';
 import { analyzeMessage, analyzeMessageText } from '../src/services/messageAnalyzer';
 
@@ -53,5 +54,17 @@ describe('sender-aware analyzeMessage (DB-backed, uses seeded reports)', () => {
     const r = await analyzeMessage('فاتورتك الشهرية جاهزة. شكرا لكم.', 'JAWWAL');
     expect(r.sender?.trust).toBe('official');
     expect(r.verdict).toBe('safe');
+  });
+});
+
+describe('what a message check leaves in the database', () => {
+  it('logs the verdict without any of the message text', async () => {
+    const before = await env.DB.prepare("SELECT COUNT(*) AS n FROM CheckLog WHERE kind = 'MESSAGE'").first<{ n: number }>();
+    await analyzeMessage('عزيزي سامر، رمز التحقق الخاص بك هو 483920. لا تشاركه مع أحد.', 'JAWWAL');
+    const { results } = await env.DB.prepare('SELECT * FROM CheckLog').all();
+    expect(results.filter((r) => r.kind === 'MESSAGE')).toHaveLength((before?.n ?? 0) + 1);
+    const stored = JSON.stringify(results);
+    expect(stored).not.toContain('483920');
+    expect(stored).not.toContain('سامر');
   });
 });

@@ -431,9 +431,9 @@ export async function analyzeMessage(text: string, senderValue?: string): Promis
 
   const verdict = verdictForScore(score);
 
-  // fingerprint: first 120 chars, collapsed whitespace
-  const fingerprint = text.trim().replace(/\s+/g, ' ').slice(0, 120).toLowerCase();
-  await logCheck('MESSAGE', fingerprint, verdict, score);
+  // Counts the check. The text itself is never stored: it can hold names,
+  // balances and one-time codes, and nothing reads it back.
+  await logCheck('MESSAGE', '', verdict, score);
 
   return { verdict, score, categories, reasons, extractedUrls, sender, llm };
 }
