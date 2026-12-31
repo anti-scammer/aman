@@ -10,7 +10,7 @@
  * check to CheckLog with kind "SOCIAL".
  */
 import { BRAND_LABEL_AR, matchBrandImpersonation } from '../lib/brands';
-import { normalizeSocialAccount, normalizeUrl } from '../lib/normalize';
+import { normalizeSocialAccount, normalizeUrl, safeDecode } from '../lib/normalize';
 import { count, logCheck, placeholders } from '../lib/db';
 import { Reason, Verdict, verdictForScore } from './urlChecker';
 
@@ -103,7 +103,7 @@ export function parseSocialInput(rawInput: string): ParsedSocialInput {
   if (platform === 'FACEBOOK' && handle === 'profile.php') {
     handle = parsed.searchParams.get('id') ?? handle;
   }
-  handle = normalizeSocialAccount(decodeURIComponent(handle));
+  handle = normalizeSocialAccount(safeDecode(handle));
 
   const normalizedValue =
     platform === 'UNKNOWN' ? normalizeUrl(input) : `${platform.toLowerCase()}:${handle}`;

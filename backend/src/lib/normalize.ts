@@ -48,6 +48,21 @@ export function normalizeUrl(raw: string): string {
   }
 }
 
+/**
+ * Percent-decode text taken from a link. A stray `%` makes decodeURIComponent
+ * throw, and a scam link must not be able to stop its own check that way, so
+ * each run of escapes is decoded on its own and bad ones are left as they are.
+ */
+export function safeDecode(value: string): string {
+  return value.replace(/(?:%[0-9a-f]{2})+/gi, (run) => {
+    try {
+      return decodeURIComponent(run);
+    } catch {
+      return run;
+    }
+  });
+}
+
 /** Normalize a social account handle: lowercase, strip a leading @. */
 export function normalizeSocialAccount(raw: string): string {
   return raw.trim().toLowerCase().replace(/^@/, '');

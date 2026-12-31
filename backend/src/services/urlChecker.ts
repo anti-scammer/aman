@@ -6,7 +6,7 @@
  * frequency) and logs the check to CheckLog.
  */
 import { BRAND_LABEL_AR, matchBrandImpersonation, OFFICIAL_DOMAINS } from '../lib/brands';
-import { normalizeUrl } from '../lib/normalize';
+import { normalizeUrl, safeDecode } from '../lib/normalize';
 import { count, logCheck } from '../lib/db';
 
 export type Verdict = 'safe' | 'suspicious' | 'dangerous';
@@ -73,21 +73,6 @@ export function registrableDomain(hostname: string): string {
 function isIpLiteral(hostname: string): boolean {
   if (/^\d{1,3}(\.\d{1,3}){3}$/.test(hostname)) return true; // IPv4
   return hostname.startsWith('[') || /^[0-9a-f:]+:[0-9a-f:]+$/i.test(hostname); // IPv6
-}
-
-/**
- * Percent-decode for keyword matching. A stray `%` makes decodeURIComponent
- * throw, and a scam link must not be able to stop its own check that way, so
- * each run of escapes is decoded on its own and bad ones are left as they are.
- */
-function safeDecode(value: string): string {
-  return value.replace(/(?:%[0-9a-f]{2})+/gi, (run) => {
-    try {
-      return decodeURIComponent(run);
-    } catch {
-      return run;
-    }
-  });
 }
 
 /** Pure heuristic analysis of a single URL. */

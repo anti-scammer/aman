@@ -68,3 +68,10 @@ describe('heuristicCheckSocial', () => {
     }
   });
 });
+
+describe('malformed percent escapes', () => {
+  it('still checks a profile link with a stray % in the handle', () => {
+    const r = heuristicCheckSocial('facebook.com/jawwal.prizes%zz2026');
+    expect(r.reasons.map((x) => x.code)).toContain('BRAND_IMPERSONATION');
+  });
+});
