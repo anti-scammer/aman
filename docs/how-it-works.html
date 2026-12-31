@@ -354,7 +354,7 @@ flowchart TB
     <tr><td>Validation</td><td>Zod schemas</td><td>Every API input validated server-side</td></tr>
     <tr><td>Optional AI layer</td><td>Workers AI (Gemma 4)</td><td>A bounded second opinion on messages, with no model server to run. The message text goes to Cloudflare for that request (§9.3)</td></tr>
     <tr><td>Deployment</td><td>Cloudflare Workers static assets</td><td>One Worker serves the web app and the API from the same address (§12)</td></tr>
-    <tr><td>Testing</td><td>Vitest · testing-library · flutter test</td><td>152 automated tests across the three tiers (§13.2)</td></tr>
+    <tr><td>Testing</td><td>Vitest · testing-library · flutter test</td><td>177 automated tests across the three tiers (§13.2)</td></tr>
   </tbody>
 </table>
 
@@ -865,13 +865,13 @@ is that the implementation itself is tested, below.
 <h3>13.2 Implementation correctness (achieved)</h3>
 <p>
 Every engine, endpoint and screen has tests that run whenever the code changes. There are
-<strong>152 of them</strong> across the three parts of the project, and all pass:
+<strong>177 of them</strong> across the three parts of the project, and all pass:
 </p>
 <table>
   <thead><tr><th>Tier</th><th>Tests</th><th>What they pin down</th></tr></thead>
   <tbody>
-    <tr><td>Backend (vitest)</td><td>86</td><td>URL heuristics and scoring bands, message rules, sender-aware scoring and the spoofing exception, social impersonation, phone/URL normalization, the blocklist delta feed, the bounded LLM layer, and the moderation API</td></tr>
-    <tr><td>Web (vitest + testing-library)</td><td>52</td><td>API client error and network handling, Arabic/English dictionary parity, verdict rendering and score clamping, the URL-checker flow, and the moderation console including token handling</td></tr>
+    <tr><td>Backend (vitest)</td><td>105</td><td>URL heuristics and scoring bands, message rules, sender-aware scoring and the spoofing exception, social impersonation, phone/URL normalization, the blocklist delta feed, the bounded LLM layer, and the moderation API</td></tr>
+    <tr><td>Web (vitest + testing-library)</td><td>58</td><td>API client error and network handling, Arabic/English dictionary parity, verdict rendering and score clamping, the URL-checker flow, and the moderation console including token handling</td></tr>
     <tr><td>Mobile (flutter test)</td><td>14</td><td>Screens, models, the blocklist contract, and the protection tab in both its supported and unsupported-platform states</td></tr>
   </tbody>
 </table>
@@ -907,7 +907,7 @@ gantt
     Scam corpus and accuracy evaluation :active, a6, after a5, 14d
     Thesis chapters                     :a7, after a6, 14d
 </pre>
-<figcaption>Figure 8. Implementation status. Milestones 1 to 5 are complete: all six platform functions, the Android real-time protection layer, report moderation, the deployment on Cloudflare, and 152 automated tests. What remains is the labeled scam corpus and the accuracy evaluation of §13.1, plus the written thesis chapters.</figcaption>
+<figcaption>Figure 8. Implementation status. Milestones 1 to 5 are complete: all six platform functions, the Android real-time protection layer, report moderation, the deployment on Cloudflare, and 177 automated tests. What remains is the labeled scam corpus and the accuracy evaluation of §13.1, plus the written thesis chapters.</figcaption>
 </figure>
 <table>
   <thead><tr><th>Milestone</th><th>Scope</th></tr></thead>

@@ -220,10 +220,10 @@ To use the moderation console in development, put a token in `backend/.dev.vars`
 ### Tests
 
 ```bash
-cd backend && npm test     # 86 tests — analyzers, normalization, blocklist, moderation
-cd web     && npm test     # 52 tests — API client, i18n, verdict rendering, admin flow
+cd backend && npm test     # 105 tests — analyzers, normalization, blocklist, moderation
+cd web     && npm test     # 58 tests — API client, i18n, verdict rendering, admin flow
 cd mobile  && flutter test # 14 tests — screens, models, protection tab (incl. the iOS state)
 ```
 
-152 tests across the three tiers.
+177 tests across the three tiers.
 

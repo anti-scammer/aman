@@ -76,7 +76,7 @@ npm run preview    # serve the production build locally
 ## Tests
 
 ```bash
-npm test           # 52 tests (vitest + jsdom + testing-library)
+npm test           # 58 tests (vitest + jsdom + testing-library)
 npm run coverage   # with a v8 coverage report
 ```
 

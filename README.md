@@ -123,8 +123,8 @@ exist. The moderation secret is set with `npx wrangler secret put ADMIN_TOKEN`.
 ## Tests
 
 ```bash
-cd backend && npm test     # 86 — analyzers, normalization, blocklist, moderation
-cd web     && npm test     # 52 — API client, i18n, verdicts, admin flow
+cd backend && npm test     # 105 — analyzers, normalization, blocklist, moderation
+cd web     && npm test     # 58 — API client, i18n, verdicts, admin flow
 cd mobile  && flutter test # 14 — screens, models, protection tab (incl. iOS state)
 ```
 
